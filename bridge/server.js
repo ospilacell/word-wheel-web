@@ -12,7 +12,7 @@ app.use((req,res,next)=>{
   next();
 });
 app.use(express.json({limit:"32kb"}));
-const PORT = Number(process.env.PORT || 3000);
+const PORT = Number(process.env.SERVER_PORT || process.env.PORT || 3000);
 const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN;
 if (!BRIDGE_TOKEN) throw new Error("Set BRIDGE_TOKEN environment variable");
 
