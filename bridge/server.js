@@ -94,8 +94,26 @@ server.on("upgrade",(req,socket,head)=>{
   if (url.pathname !== "/game" || url.searchParams.get("token") !== BRIDGE_TOKEN) { socket.destroy(); return; }
   wss.handleUpgrade(req,socket,head,ws=>{
     clients.add(ws);
+    ws.isAlive = true;
+    console.log("Game WebSocket connected; clients:", clients.size);
     ws.send(JSON.stringify({type:"status",status:liveStatus,username:liveHandle}));
-    ws.on("message",data=>{ if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:"pong"})); });
-    ws.on("close",()=>clients.delete(ws));
+    ws.on("pong",()=>{ ws.isAlive = true; });
+    ws.on("message",data=>{
+      if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) {
+        ws.isAlive = true;
+        ws.send(JSON.stringify({type:"pong",at:Date.now()}));
+      }
+    });
+    ws.on("close",()=>{ clients.delete(ws); console.log("Game WebSocket closed; clients:",clients.size); });
+    ws.on("error",err=>{ clients.delete(ws); console.error("Game WebSocket error:",err.message); });
   });
 });
+
+const wsHealthTimer = setInterval(()=>{
+  for (const ws of clients) {
+    if (ws.isAlive === false) { clients.delete(ws); ws.terminate(); continue; }
+    ws.isAlive = false;
+    if (ws.readyState === WebSocket.OPEN) ws.ping();
+  }
+},30000);
+server.on("close",()=>clearInterval(wsHealthTimer));
