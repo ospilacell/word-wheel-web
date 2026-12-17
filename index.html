@@ -143,9 +143,9 @@ function wwQueueSpeech(text,profile='game'){
  }
  // Protected speech must jump ahead of queued game chatter without interrupting speech already playing.
  if(profile==='host'||profile==='test'){
-  const firstGame=wwSpeechQueue.findIndex(job=>job.profile==='game');
-  const insertAt=firstGame<0?wwSpeechQueue.length:firstGame;
-  wwSpeechQueue.splice(insertAt,0,{text,profile});
+  const protectedJobs=wwSpeechQueue.filter(job=>job.profile!=='game');
+  const gameJobs=wwSpeechQueue.filter(job=>job.profile==='game');
+  wwSpeechQueue.splice(0,wwSpeechQueue.length,...protectedJobs,{text,profile},...gameJobs);
  }else{
   wwSpeechQueue.push({text,profile});
  }
