@@ -63,9 +63,11 @@ function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0
 function receiveLiveComment(msg){
  if(msg.type==='status'){liveStatus('Status LIVE: '+msg.status+(msg.username?' @'+msg.username:''));return;}
  if(msg.type!=='comment')return;
- const word=String(msg.comment||'').toUpperCase().replace(/[^A-Z]/g,'');
+ const rawComment=String(msg.comment??msg.content??'').trim();
+ liveStatus('💬 '+(msg.nickname||'Penonton')+': '+rawComment);
+ const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
  const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
- if(idx<0)return;
+ if(idx<0){$('status').textContent='Komentar diterima: '+rawComment.slice(0,55);return;}
  found.add(idx);xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
  liveStatus('🎉 '+(msg.nickname||'Penonton')+' menjawab '+word+' dengan benar!');drawBoard();
  if(found.size===current().words.length)setTimeout(showWin,450);
