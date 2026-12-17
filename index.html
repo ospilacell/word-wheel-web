@@ -294,10 +294,10 @@ function wwHostSpeak(kind){
  try{
   if(!('speechSynthesis' in window))return;
   const lines={
-   intro:['Halo, halo! Host Word Wheel hadir! Siapkan jempol dan otak, kita mulai!','Selamat datang di arena Word Wheel! Jangan cuma nonton, bantu pecahkan katanya!'],
-   join:['Woy, ada yang baru gabung! Selamat datang, semoga betah ya!','Pendatang baru terdeteksi! Kasih salam dulu, warga LIVE!'],
-   follow:['Makasih follow-nya! Semoga rezekinya muter sekencang roda huruf!','Follower baru! Host sampai salting nih, terima kasih!'],
-   share:['Wah, LIVE kita disebar! Semoga yang datang bukan cuma mantan!','Terima kasih sudah share! Ajak satu kampung sekalian!']
+   intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng keluarga DudiFamily!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily!'],
+   join:['Selamat datang di DudiFamily! Mampir dulu, santai saja, semoga betah ya!','Hai, ada keluarga baru bergabung! Yuk sapa bersama, selamat datang di DudiFamily!'],
+   follow:['Terima kasih sudah follow dan ikut meramaikan DudiFamily! Senang kamu ada di sini!','Wah, keluarga DudiFamily bertambah! Terima kasih sudah follow, semoga betah main bareng!'],
+   share:['Terima kasih sudah membagikan LIVE ini! Semoga teman-teman yang datang ikut menikmati permainan!','Wah, LIVE kita dibagikan! Terima kasih sudah membantu DudiFamily bertemu teman baru!']
   };
   const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
   wwQueueSpeech(phrase,'host');
