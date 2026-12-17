@@ -55,7 +55,7 @@ $('hint').onclick=()=>{if(coins<50){$('status').textContent='Koin belum cukup un
 $('reveal').onclick=()=>{if(coins<100){$('status').textContent='Koin belum cukup untuk membuka kata.';return}coins-=100;$('coins').textContent=coins;let i=current().words.findIndex((s,n)=>!found.has(n));if(i>=0){found.add(i);xp+=20;$('status').textContent='Kata dibuka: '+current().words[i].w;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}};
 render();addEventListener('resize',drawWheel);
 
-let liveSocket=null;
+let liveSocket=null,liveHeartbeat=null;
 const livePanel=$('livePanel'),liveState=$('liveState');
 $('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; };
 $('liveClose').onclick=()=>livePanel.style.display='none';
@@ -80,6 +80,7 @@ $('liveConnect').onclick=async()=>{
   liveSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
   liveSocket.onmessage=e=>{try{receiveLiveComment(JSON.parse(e.data));}catch{}};
   liveSocket.onopen=async()=>{
+   liveHeartbeat=setInterval(()=>{if(liveSocket&&liveSocket.readyState===WebSocket.OPEN)liveSocket.send('ping');},60000);
    try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');liveStatus('Permintaan koneksi LIVE dikirim.');}
    catch(err){liveStatus('Gagal: '+err.message);liveSocket?.close();}
   };
@@ -90,7 +91,7 @@ $('liveConnect').onclick=async()=>{
 $('liveDisconnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,''),token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
  try{if(base&&token)await fetch(base+'/disconnect',{method:'POST',headers:{'Authorization':'Bearer '+token}});}catch{}
- if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
+ if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
 };
 
 </script></body></html>
