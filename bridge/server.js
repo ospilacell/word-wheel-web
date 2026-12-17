@@ -44,6 +44,7 @@ app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:live
 // In-memory LIVE Arena scores shared by connected game clients.
 // Scores survive browser refreshes while this bridge process remains running.
 const arenaScores = new Map();
+const arenaTestScores = new Map();
 let arenaEventStatus = "idle";
 let arenaUpdatedAt = null;
 app.get("/event/leaderboard", (req,res) => {
@@ -75,7 +76,35 @@ app.post("/event/score", (req,res) => {
   current.score += points;
   arenaScores.set(uniqueId,current);
   arenaUpdatedAt = new Date().toISOString();
-  res.json({ok:true,score:current.score,updatedAt:arenaUpdatedAt});
+  res.json({ok:true,score:current.sc
+
+// Isolated test leaderboard: simulated scores never mix with real LIVE participants.
+app.get("/event/test/leaderboard", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  const scores = [...arenaTestScores.entries()]
+    .map(([uniqueId,p])=>({uniqueId,nickname:p.nickname,score:p.score}))
+    .sort((a,b)=>b.score-a.score).slice(0,10);
+  res.json({ok:true,status:arenaEventStatus,scores});
+});
+app.post("/event/test/score", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  if (arenaEventStatus !== "running") return res.status(409).json({error:"event_not_running"});
+  const uniqueId = String(req.body?.uniqueId || "").trim().toLowerCase().slice(0,40);
+  const nickname = String(req.body?.nickname || "UJI COBA").trim().slice(0,60);
+  const points = Math.floor(Number(req.body?.points));
+  if (!uniqueId || !Number.isFinite(points) || points < 1 || points > 100000) return res.status(400).json({error:"invalid test score"});
+  const current = arenaTestScores.get(uniqueId) || {nickname,score:0};
+  current.nickname = nickname;
+  current.score += points;
+  arenaTestScores.set(uniqueId,current);
+  res.json({ok:true,score:current.score});
+});
+app.post("/event/test/reset", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  arenaTestScores.clear();
+  res.json({ok:true,cleared:true});
+});
+ore,updatedAt:arenaUpdatedAt});
 });
 
 app.post("/connect", async (req,res) => {
