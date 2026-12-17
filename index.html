@@ -108,7 +108,7 @@ $('wsAuditStart').onclick=()=>{
 $('wsAuditStop').onclick=()=>{if(wsAuditSocket){const s=wsAuditSocket;wsAuditSocket=null;s.close();$('wsAuditStatus').textContent='Menutup tes WSS…';}else $('wsAuditStatus').textContent='Tidak ada tes WSS yang aktif.';};
 
 const livePanel=$('livePanel'),liveState=$('liveState');
-$('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; loadArenaLeaderboard(); loadArenaTestLeaderboard(); };
+$('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; if($('bridgeUrl').value.trim()&&$('bridgeToken').value.trim()){loadArenaLeaderboard();loadArenaTestLeaderboard();} };
 $('liveClose').onclick=()=>livePanel.style.display='none';
 function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0,90);}
 const liveEventStats={comments:0,gifts:0,likes:0,people:0,diamonds:0};
@@ -208,7 +208,6 @@ function receiveLiveComment(msg){
  if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);return;}
  if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);return;}
 }
-loadArenaLeaderboard();
 $('liveConnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
  const token=$('bridgeToken').value.trim(),username=$('tiktokUser').value.trim().replace(/^@/,'');
