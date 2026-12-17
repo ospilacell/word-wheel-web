@@ -55,7 +55,7 @@ $('hint').onclick=()=>{if(coins<50){$('status').textContent='Koin belum cukup un
 $('reveal').onclick=()=>{if(coins<100){$('status').textContent='Koin belum cukup untuk membuka kata.';return}coins-=100;$('coins').textContent=coins;let i=current().words.findIndex((s,n)=>!found.has(n));if(i>=0){found.add(i);xp+=20;$('status').textContent='Kata dibuka: '+current().words[i].w;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}};
 render();addEventListener('resize',drawWheel);
 
-let liveSocket=null,liveHeartbeat=null;
+let liveSocket=null,liveHeartbeat=null,reconnectWanted=false,reconnectTimer=null,connectRequestSent=false;
 const livePanel=$('livePanel'),liveState=$('liveState');
 $('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; };
 $('liveClose').onclick=()=>livePanel.style.display='none';
@@ -79,9 +79,8 @@ $('liveConnect').onclick=async()=>{
  localStorage.setItem('wwBridgeUrl',base);localStorage.setItem('wwTikTokUser',username);sessionStorage.setItem('wwBridgeToken',token);
  try{
   if(liveSocket)liveSocket.close();
-  let reconnectWanted=true;
-  let reconnectTimer=null;
-  let connectRequestSent=false;
+  reconnectWanted=true;
+  connectRequestSent=false;
   const openSocket=()=>{
    if(!reconnectWanted)return;
    if(liveSocket && (liveSocket.readyState===WebSocket.OPEN||liveSocket.readyState===WebSocket.CONNECTING))return;
