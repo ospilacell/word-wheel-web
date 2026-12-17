@@ -19,6 +19,9 @@ if (!BRIDGE_TOKEN) throw new Error("Set BRIDGE_TOKEN environment variable");
 let live = null;
 let liveStatus = "disconnected";
 let liveHandle = "";
+let chatCount = 0;
+let lastChatAt = null;
+let lastError = "";
 const clients = new Set();
 
 function authorized(req) {
@@ -29,7 +32,7 @@ function broadcast(payload) {
   const data = JSON.stringify(payload);
   for (const ws of clients) if (ws.readyState === WebSocket.OPEN) ws.send(data);
 }
-app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size}));
+app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,lastError}));
 app.post("/connect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
@@ -38,14 +41,22 @@ app.post("/connect", async (req,res) => {
     if (live) { try { await live.disconnect(); } catch {} live = null; }
     liveHandle = uniqueId;
     liveStatus = "connecting";
+    lastError = "";
     broadcast({type:"status",status:liveStatus,username:liveHandle});
     const conn = new TikTokLiveConnection(uniqueId);
     live = conn;
     conn.on(WebcastEvent.CHAT, data => {
-      const comment = String(data.content ?? data.comment ?? data.text ?? "").slice(0,160);
+      const comment = String(data.content ?? data.comment ?? data.text ?? "").trim().slice(0,160);
+      if (!comment) return;
+      chatCount++;
+      lastChatAt = new Date().toISOString();
       const nickname = String(data.user?.nickname || data.user?.uniqueId || "Penonton").slice(0,60);
       const uniqueId = String(data.user?.uniqueId || "").slice(0,40);
       broadcast({type:"comment",comment,nickname,uniqueId,at:Date.now()});
+    });
+    conn.on("error", err => {
+      lastError = String(err?.message || err).slice(0,180);
+      broadcast({type:"status",status:"error",username:liveHandle,error:lastError});
     });
     conn.on(WebcastEvent.DISCONNECTED, () => {
       liveStatus = "disconnected";
@@ -57,6 +68,7 @@ app.post("/connect", async (req,res) => {
     res.json({ok:true,status:liveStatus,username:liveHandle});
   } catch (e) {
     liveStatus = "error";
+    lastError = String(e.message || e).slice(0,180);
     broadcast({type:"status",status:liveStatus,username:liveHandle,error:String(e.message || e).slice(0,180)});
     res.status(502).json({error:String(e.message || e).slice(0,180)});
   }
