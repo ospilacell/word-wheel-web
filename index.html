@@ -79,22 +79,46 @@ $('liveConnect').onclick=async()=>{
  localStorage.setItem('wwBridgeUrl',base);localStorage.setItem('wwTikTokUser',username);sessionStorage.setItem('wwBridgeToken',token);
  try{
   if(liveSocket)liveSocket.close();
-  liveSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
-  liveSocket.onmessage=e=>{try{receiveLiveComment(JSON.parse(e.data));}catch{}};
-  liveSocket.onopen=async()=>{
-   liveHeartbeat=setInterval(()=>{if(liveSocket&&liveSocket.readyState===WebSocket.OPEN)liveSocket.send('ping');},60000);
-   try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');liveStatus('Permintaan koneksi LIVE dikirim.');}
-   catch(err){liveStatus('Gagal: '+err.message);liveSocket?.close();}
+  let reconnectWanted=true;
+  let reconnectTimer=null;
+  let connectRequestSent=false;
+  const openSocket=()=>{
+   if(!reconnectWanted)return;
+   if(liveSocket && (liveSocket.readyState===WebSocket.OPEN||liveSocket.readyState===WebSocket.CONNECTING))return;
+   liveSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
+   const thisSocket=liveSocket;
+   thisSocket.onmessage=e=>{try{
+    const msg=JSON.parse(e.data);
+    if(msg.type==='pong')return;
+    if(msg.type==='status'){liveStatus('Bridge: '+msg.status+(msg.username?' @'+msg.username:''));return;}
+    receiveLiveComment(msg);
+   }catch{}};
+   thisSocket.onopen=async()=>{
+    liveStatus('WebSocket tersambung. Meminta koneksi TikTok…');
+    liveHeartbeat=setInterval(()=>{if(thisSocket.readyState===WebSocket.OPEN)thisSocket.send('ping');},20000);
+    if(!connectRequestSent){
+     connectRequestSent=true;
+     try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');liveStatus('Permintaan TikTok diterima: '+d.status);}
+     catch(err){liveStatus('Gagal menghubungkan TikTok: '+err.message);connectRequestSent=false;}
+    }else liveStatus('WebSocket tersambung kembali. Status TikTok dipulihkan dari bridge.');
+   };
+   thisSocket.onerror=()=>liveStatus('WebSocket bermasalah. Mencoba sambung ulang…');
+   thisSocket.onclose=()=>{
+    if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}
+    if(reconnectWanted){
+     liveStatus('WebSocket terputus. Menyambung ulang otomatis…');
+     reconnectTimer=setTimeout(openSocket,3000);
+    }else liveStatus('WebSocket ditutup.');
+   };
   };
-  liveSocket.onerror=()=>liveStatus('Koneksi gagal. Periksa URL, token, dan hosting.');
-  liveSocket.onclose=()=>{if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}liveStatus('WebSocket terputus. Tekan HUBUNGKAN untuk mencoba lagi.');};
+  reconnectWanted=true;
+  openSocket();
   liveStatus('Membuka koneksi bridge…');
- }catch(err){liveStatus('Gagal: '+err.message);}
 };
 $('liveDisconnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,''),token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
  try{if(base&&token)await fetch(base+'/disconnect',{method:'POST',headers:{'Authorization':'Bearer '+token}});}catch{}
- if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
+ reconnectWanted=false;if(reconnectTimer)clearTimeout(reconnectTimer);if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
 };
 
 
