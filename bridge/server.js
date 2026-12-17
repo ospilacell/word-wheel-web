@@ -42,7 +42,7 @@ app.post("/connect", async (req,res) => {
     const conn = new TikTokLiveConnection(uniqueId);
     live = conn;
     conn.on(WebcastEvent.CHAT, data => {
-      const comment = String(data.comment || "").slice(0,160);
+      const comment = String(data.content ?? data.comment ?? data.text ?? "").slice(0,160);
       const nickname = String(data.user?.nickname || data.user?.uniqueId || "Penonton").slice(0,60);
       const uniqueId = String(data.user?.uniqueId || "").slice(0,40);
       broadcast({type:"comment",comment,nickname,uniqueId,at:Date.now()});
