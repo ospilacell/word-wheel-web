@@ -24,7 +24,9 @@
 @keyframes wwFaceBounce{0%{transform:scale(.3) rotate(-18deg)}65%{transform:scale(1.22) rotate(8deg)}100%{transform:scale(1) rotate(0)}}
 @keyframes wwConfettiFall{to{transform:translateY(75vh) rotate(540deg);opacity:0}}
 #wwVisualToast.good{border-color:#6cf0bd}#wwVisualToast.bad{border-color:#ff9b9b}#wwVisualToast.party{border-color:#ffda69;box-shadow:0 0 28px #ffd45a66,0 12px 35px #02081799}
-</style></head><body><main class="app">
+
+/* Persistent mini host */
+#wwMiniHost{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:7px;border:1px solid #77d9f2;border-radius:999px;padding:7px 11px 7px 7px;background:linear-gradient(135deg,#142d54f2,#49236af2);color:#fff;box-shadow:0 5px 20px #0008;font:900 11px system-ui;cursor:pointer;touch-action:manipulation}#wwMiniHostFace{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#ff9c67);font-size:22px}#wwMiniHost:active{transform:scale(.94)}#wwMiniHost small{display:block;color:#a9f4f2;font-size:9px;font-weight:700}</style></head><body><main class="app">
 <header class="top"><div class="brand">WORD <span>WHEEL</span> <small style="font-size:9px;color:#9fb1d1">WEB DEMO</small></div><button id="fullscreenBtn" style="border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:18px;padding:5px 8px;font-size:10px;font-weight:900">⛶ LAYAR PENUH</button><button id="liveSettings" style="border:1px solid #55a9b8;background:#183d55;color:#8df3ed;border-radius:18px;padding:5px 9px;font-size:10px;font-weight:900">● LIVE</button><div class="coins">💎 <span id="coins">200</span></div></header>
 <section class="hud"><div><small>PROGRES</small><div style="font-weight:850">⭐ <span id="solved">0</span>/<span id="total">3</span></div></div><div class="level">LEVEL <span id="level">1</span><small id="bonus">BONUS 0</small></div><div class="xp"><span id="xp">0</span> / 120 XP<div class="progress"><i id="xpbar"></i></div></div></section>
 <div class="subline"><span>Temukan semua kata di papan</span><span id="wordcount">0 kata ditemukan</span></div><section class="board-wrap"><div class="board" id="board"></div></section>
@@ -48,6 +50,7 @@
 <div style="display:flex;gap:7px;margin:9px 0 4px"><button id="wsAuditStart" style="flex:1;padding:9px;background:#276b83;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TES WEBSOCKET</button><button id="wsAuditStop" style="flex:1;padding:9px;background:#52627d;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TUTUP TES</button></div><p id="wsAuditStatus" style="font-size:10px;color:#8df3ed;margin:4px 0">Tes WSS belum dijalankan. Tidak memulai TikTok LIVE.</p><p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
 <button id="autoNextToggle" style="margin-top:10px;border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:12px;padding:9px 14px;font-weight:850;font-size:11px">AUTO NEXT: AKTIF</button></div></div>
 <div id="wwVisualToast" role="status" aria-live="polite"><span id="wwVisualFace">🤩</span><div><div id="wwVisualTitle">WORD WHEEL!</div><div id="wwVisualText">Ayo, lanjut main!</div></div></div>
+<button id="wwMiniHost" type="button" aria-label="Panggil host Word Wheel"><span id="wwMiniHostFace">🤖</span><span>HOST LIVE<small>KLIK AKU!</small></span></button>
 <script>
 const levels=[
 {title:'Benda di rumah',difficulty:'Mudah',letters:['T','A','H','U'],rows:5,cols:4,words:[{w:'TAHU',r:2,c:0,d:'h'},{w:'TUA',r:2,c:0,d:'v'},{w:'HUT',r:2,c:2,d:'v'}]},
@@ -299,6 +302,9 @@ function wwVisual(kind,detail=''){
 const voiceTestBtn=document.getElementById('voiceTest');
 if(voiceTestBtn){voiceTestBtn.addEventListener('click',()=>{wwVisual('test');wwSpeechLast=0;wwFunny('test');$('status').textContent='🎙️ Tes suara host lucu diputar.';});}
 
+
+const wwMiniHost=document.getElementById('wwMiniHost');
+if(wwMiniHost){wwMiniHost.addEventListener('click',()=>{wwVisual('test','Host siap menemani permainan!');wwSpeechLast=0;wwFunny('test');const face=document.getElementById('wwMiniHostFace');if(face){face.textContent='😜';setTimeout(()=>face.textContent='🤖',1100);}});}
 const fullscreenBtn=document.getElementById('fullscreenBtn');
 if(fullscreenBtn){
   fullscreenBtn.addEventListener('click',async()=>{
