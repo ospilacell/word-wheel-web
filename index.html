@@ -222,6 +222,24 @@ function updateLiveStats(){
  $('evDiamonds').textContent=liveEventStats.diamonds+' diamond';
 }
 
+
+function wwHostSpeak(kind){
+ try{
+  if(!('speechSynthesis' in window))return;
+  const lines={
+   intro:['Halo, halo! Host Word Wheel hadir! Siapkan jempol dan otak, kita mulai!','Selamat datang di arena Word Wheel! Jangan cuma nonton, bantu pecahkan katanya!'],
+   join:['Woy, ada yang baru gabung! Selamat datang, semoga betah ya!','Pendatang baru terdeteksi! Kasih salam dulu, warga LIVE!'],
+   follow:['Makasih follow-nya! Semoga rezekinya muter sekencang roda huruf!','Follower baru! Host sampai salting nih, terima kasih!'],
+   share:['Wah, LIVE kita disebar! Semoga yang datang bukan cuma mantan!','Terima kasih sudah share! Ajak satu kampung sekalian!']
+  };
+  const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(phrase);u.lang='id-ID';u.rate=1.02;u.pitch=kind==='intro'?1.08:1.2;u.volume=.9;
+  const v=speechSynthesis.getVoices().find(x=>/^id(-|_)/i.test(x.lang));if(v)u.voice=v;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+
 function wwHostReact(kind,message){
  const face=document.getElementById('wwMiniHostFace');
  const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!']};
@@ -229,7 +247,7 @@ function wwHostReact(kind,message){
  if(face){face.textContent=item[0];face.classList.remove('wwHostBounce');void face.offsetWidth;face.classList.add('wwHostBounce');}
  wwVisual('test',message||item[1]);
  if(kind==='join'||kind==='follow'||kind==='share'){
-  wwSpeechLast=0;wwFunny('test');
+  wwHostSpeak(kind);
  }
 }
 function receiveLiveComment(msg){
@@ -317,7 +335,7 @@ if(voiceTestBtn){voiceTestBtn.addEventListener('click',()=>{wwVisual('test');wwS
 
 
 const wwMiniHost=document.getElementById('wwMiniHost');
-if(wwMiniHost){wwMiniHost.addEventListener('click',()=>{wwVisual('test','Host siap menemani permainan!');wwSpeechLast=0;wwFunny('test');const face=document.getElementById('wwMiniHostFace');if(face){face.textContent='😜';setTimeout(()=>face.textContent='🤖',1100);}});}
+if(wwMiniHost){wwMiniHost.addEventListener('click',()=>{wwVisual('test','Host LIVE aktif! Ayo ramaikan permainan!');wwHostSpeak('intro');const face=document.getElementById('wwMiniHostFace');if(face){face.textContent='😜';setTimeout(()=>face.textContent='🤖',1100);}});}
 const fullscreenBtn=document.getElementById('fullscreenBtn');
 if(fullscreenBtn){
   fullscreenBtn.addEventListener('click',async()=>{
