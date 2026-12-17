@@ -113,6 +113,10 @@ $('liveConnect').onclick=async()=>{
   reconnectWanted=true;
   openSocket();
   liveStatus('Membuka koneksi bridge…');
+ }catch(err){
+  reconnectWanted=false;
+  liveStatus('Gagal memulai koneksi LIVE: '+(err?.message||err));
+ }
 };
 $('liveDisconnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,''),token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
