@@ -88,7 +88,25 @@ server.on("upgrade",(req,socket,head)=>{
   wss.handleUpgrade(req,socket,head,ws=>{
     clients.add(ws);
     ws.send(JSON.stringify({type:"status",status:liveStatus,username:liveHandle}));
-    ws.on("message",data=>{ if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:"pong"})); });
+    ws.isAlive = true;
+    ws.on("pong",()=>{ ws.isAlive = true; });
+    ws.on("message",data=>{ if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:"pong",at:Date.now()})); });
     ws.on("close",()=>clients.delete(ws));
+    ws.on("error",()=>clients.delete(ws));
   });
 });
+
+
+// WebSocket heartbeat: remove dead clients and keep mobile connections observable.
+const wsHeartbeat = setInterval(()=>{
+  for (const ws of clients) {
+    if (ws.isAlive === false) {
+      clients.delete(ws);
+      ws.terminate();
+      continue;
+    }
+    ws.isAlive = false;
+    if (ws.readyState === WebSocket.OPEN) ws.ping();
+  }
+},25000);
+server.on("close",()=>clearInterval(wsHeartbeat));
