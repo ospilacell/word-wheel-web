@@ -302,7 +302,9 @@ function wwHostSpeak(kind,name='',returning=false){
     join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng komunitas DudiFamily!','Selamat datang, '+who+'! Roda huruf siap dimainkan!'],
     returningJoin:['Eh, '+who+' datang lagi! Senang lihat kamu kembali. Yuk lanjut main!','Wah, '+who+' mampir lagi! Kursi pemain selalu tersedia buat kamu.','Halo lagi, '+who+'! Kita lanjut seru-seruan bareng komunitas DudiFamily, ya!'],
     follow:['Terima kasih, '+who+', sudah follow! Senang kamu jadi bagian dari DudiFamily!','Wah, '+who+' sudah follow! Terima kasih, sampai ketemu lagi di permainan berikutnya!'],
-    share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu DudiFamily bertemu teman baru. Terima kasih sudah share!']
+    share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu DudiFamily bertemu teman baru. Terima kasih sudah share!'],
+    comment:['Terima kasih komentarnya, '+who+'! Yuk, terus ikut bermain.','Wah, ada suara dari '+who+'! Makasih sudah meramaikan obrolan.','Komentarnya masuk, '+who+'! Jangan malu-malu ikut tebak kata, ya!'],
+    gift:['Wah, terima kasih untuk apresiasinya, '+who+'! Baik banget.','Terima kasih banyak, '+who+'! Dukunganmu bikin LIVE makin ceria.','Waduh, ada kejutan! Terima kasih, '+who+'!']
    };
    const list=kind==='join'&&returning?lines.returningJoin:(lines[kind]||lines.intro),phrase=list[Math.floor(Math.random()*list.length)];
    wwHostSpeechLast=now;wwQueueSpeech(phrase,'host');
@@ -310,11 +312,11 @@ function wwHostSpeak(kind,name='',returning=false){
  }
  function wwHostReact(kind,message,guestName='',returning=false){
  const face=document.getElementById('wwMiniHostFace');
- const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!']};
+ const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!'],gift:['🎁','Terima kasih atas apresiasinya!']};
  const item=map[kind];if(!item)return;
  wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
- if(kind==='join'||kind==='follow'||kind==='share'){
+ if(kind==='join'||kind==='follow'||kind==='share'||kind==='comment'||kind==='gift'){
   wwHostSpeak(kind,guestName,returning);
  }
 }
@@ -324,7 +326,7 @@ function receiveLiveComment(msg){
  if(msg.type==='comment'){
   const rawComment=String(msg.comment??msg.content??'').trim();if(!rawComment)return;
   liveEventStats.comments++;updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
-  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!');
+  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who);
   const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
   if(idx<0){
@@ -350,7 +352,7 @@ function receiveLiveComment(msg){
   const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));
   awardEventPoints(msg,Math.floor(diamonds*rate),'bonus gift');
   addLiveEvent('🎁 '+who+' kirim '+gift+' (+'+diamonds+' diamond bonus)');
-  liveStatus('🎁 Gift dari '+who+': '+gift+' • '+diamonds+' diamond bonus');return;
+  liveStatus('🎁 Gift dari '+who+': '+gift+' • '+diamonds+' diamond bonus');wwHostReact('gift','Terima kasih atas '+gift+', '+who+'!',who);return;
  }
  if(msg.type==='like'){
   const count=Math.max(0,Number(msg.count)||0);liveEventStats.likes+=count;updateLiveStats();
