@@ -33,31 +33,15 @@ function broadcast(payload) {
   for (const ws of clients) if (ws.readyState === WebSocket.OPEN) ws.send(data);
 }
 app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,lastError}));
-let reconnectTimer = null;
-let reconnectAttempt = 0;
-let manualStop = false;
-let connecting = false;
-
-function scheduleTikTokReconnect(reason) {
-  if (manualStop || !liveHandle || reconnectTimer) return;
-  reconnectAttempt++;
-  const delay = Math.min(30000, 3000 * Math.pow(2, Math.min(reconnectAttempt - 1, 4)));
-  liveStatus = "reconnecting";
-  lastError = String(reason || "TikTok disconnected").slice(0,180);
-  broadcast({type:"status",status:liveStatus,username:liveHandle,error:lastError,retryIn:delay});
-  reconnectTimer = setTimeout(async () => {
-    reconnectTimer = null;
-    await startTikTokConnection(liveHandle);
-  }, delay);
-}
-
-async function startTikTokConnection(uniqueId) {
-  if (connecting) return;
-  connecting = true;
+app.post("/connect", async (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
+  if (!/^[A-Za-z0-9._]{2,30}$/.test(uniqueId)) return res.status(400).json({error:"username TikTok tidak valid"});
   try {
-    if (live) { const old = live; live = null; try { await old.disconnect(); } catch {} }
+    if (live) { try { await live.disconnect(); } catch {} live = null; }
     liveHandle = uniqueId;
-    liveStatus = reconnectAttempt ? "reconnecting" : "connecting";
+    liveStatus = "connecting";
+    lastError = "";
     broadcast({type:"status",status:liveStatus,username:liveHandle});
     const conn = new TikTokLiveConnection(uniqueId);
     live = conn;
@@ -67,54 +51,32 @@ async function startTikTokConnection(uniqueId) {
       chatCount++;
       lastChatAt = new Date().toISOString();
       const nickname = String(data.user?.nickname || data.user?.uniqueId || "Penonton").slice(0,60);
-      const commenterId = String(data.user?.uniqueId || "").slice(0,40);
-      broadcast({type:"comment",comment,nickname,uniqueId:commenterId,at:Date.now()});
+      const uniqueId = String(data.user?.uniqueId || "").slice(0,40);
+      broadcast({type:"comment",comment,nickname,uniqueId,at:Date.now()});
     });
     conn.on("error", err => {
       lastError = String(err?.message || err).slice(0,180);
       broadcast({type:"status",status:"error",username:liveHandle,error:lastError});
-      scheduleTikTokReconnect(lastError);
     });
-    conn.on(WebcastEvent.DISCONNECTED, reason => {
-      if (live === conn) live = null;
-      scheduleTikTokReconnect(reason || "TikTok disconnected");
+    conn.on(WebcastEvent.DISCONNECTED, () => {
+      liveStatus = "disconnected";
+      broadcast({type:"status",status:liveStatus,username:liveHandle});
     });
     const result = await conn.connect();
-    if (live !== conn) return;
-    reconnectAttempt = 0;
     liveStatus = "connected";
-    lastError = "";
     broadcast({type:"status",status:liveStatus,username:liveHandle,roomId:result.roomId});
+    res.json({ok:true,status:liveStatus,username:liveHandle});
   } catch (e) {
-    lastError = String(e?.message || e).slice(0,180);
     liveStatus = "error";
-    broadcast({type:"status",status:liveStatus,username:liveHandle,error:lastError});
-    scheduleTikTokReconnect(lastError);
-  } finally {
-    connecting = false;
+    lastError = String(e.message || e).slice(0,180);
+    broadcast({type:"status",status:liveStatus,username:liveHandle,error:String(e.message || e).slice(0,180)});
+    res.status(502).json({error:String(e.message || e).slice(0,180)});
   }
-}
-
-app.post("/connect", async (req,res) => {
-  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
-  const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
-  if (!/^[A-Za-z0-9._]{2,30}$/.test(uniqueId)) return res.status(400).json({error:"username TikTok tidak valid"});
-  if (liveHandle.toLowerCase() === uniqueId.toLowerCase() && (liveStatus === "connected" || liveStatus === "connecting" || liveStatus === "reconnecting")) {
-    return res.json({ok:true,status:liveStatus,username:liveHandle,alreadyConnecting:true});
-  }
-  manualStop = false;
-  reconnectAttempt = 0;
-  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-  await startTikTokConnection(uniqueId);
-  res.json({ok:true,status:liveStatus,username:liveHandle,error:lastError || undefined});
 });
 app.post("/disconnect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
-  manualStop = true;
-  if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-  const old = live; live = null;
-  try { if (old) await old.disconnect(); } catch {}
-  liveStatus = "disconnected";
+  try { if (live) await live.disconnect(); } catch {}
+  live = null; liveStatus = "disconnected";
   broadcast({type:"status",status:liveStatus,username:liveHandle});
   res.json({ok:true,status:liveStatus});
 });
@@ -126,25 +88,7 @@ server.on("upgrade",(req,socket,head)=>{
   wss.handleUpgrade(req,socket,head,ws=>{
     clients.add(ws);
     ws.send(JSON.stringify({type:"status",status:liveStatus,username:liveHandle}));
-    ws.isAlive = true;
-    ws.on("pong",()=>{ ws.isAlive = true; });
-    ws.on("message",data=>{ if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:"pong",at:Date.now()})); });
+    ws.on("message",data=>{ if(String(data)==="ping" && ws.readyState===WebSocket.OPEN) ws.send(JSON.stringify({type:"pong"})); });
     ws.on("close",()=>clients.delete(ws));
-    ws.on("error",()=>clients.delete(ws));
   });
 });
-
-
-// WebSocket heartbeat: remove dead clients and keep mobile connections observable.
-const wsHeartbeat = setInterval(()=>{
-  for (const ws of clients) {
-    if (ws.isAlive === false) {
-      clients.delete(ws);
-      ws.terminate();
-      continue;
-    }
-    ws.isAlive = false;
-    if (ws.readyState === WebSocket.OPEN) ws.ping();
-  }
-},25000);
-server.on("close",()=>clearInterval(wsHeartbeat));
