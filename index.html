@@ -85,9 +85,9 @@ function wwSound(kind){
   const cfg=tones[kind]||tones.tap,osc=wwAudio.createOscillator(),gain=wwAudio.createGain();
   osc.type=cfg[2];osc.frequency.setValueAtTime(cfg[0],now);
   if(kind==='correct'||kind==='win'||kind==='gift')osc.frequency.exponentialRampToValueAtTime(cfg[0]*1.45,now+cfg[1]);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(.075,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+cfg[1]);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(wwSpeechBusy?.035:.075,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+cfg[1]);
   osc.connect(gain);gain.connect(wwAudio.destination);osc.start(now);osc.stop(now+cfg[1]+.02);
-  if(kind==='win'||kind==='gift'){const o=wwAudio.createOscillator(),g=wwAudio.createGain();o.type='sine';o.frequency.value=cfg[0]*1.5;g.gain.setValueAtTime(.0001,now+.12);g.gain.exponentialRampToValueAtTime(.045,now+.14);g.gain.exponentialRampToValueAtTime(.0001,now+.32);o.connect(g);g.connect(wwAudio.destination);o.start(now+.12);o.stop(now+.34);}
+  if(kind==='win'||kind==='gift'){const o=wwAudio.createOscillator(),g=wwAudio.createGain();o.type='sine';o.frequency.value=cfg[0]*1.5;g.gain.setValueAtTime(.0001,now+.12);g.gain.exponentialRampToValueAtTime(wwSpeechBusy?.012:.045,now+.14);g.gain.exponentialRampToValueAtTime(.0001,now+.32);o.connect(g);g.connect(wwAudio.destination);o.start(now+.12);o.stop(now+.34);}
  }catch(e){}
 }
 
