@@ -32,6 +32,13 @@ function broadcast(payload) {
   const data = JSON.stringify(payload);
   for (const ws of clients) if (ws.readyState === WebSocket.OPEN) ws.send(data);
 }
+app.get("/", (_req,res) => res.json({
+  ok:true,
+  service:"Word Wheel TikTok Bridge",
+  status:liveStatus,
+  frontend:"https://ospilacell.github.io/word-wheel-web/",
+  endpoints:{health:"/health",connect:"POST /connect",disconnect:"POST /disconnect",websocket:"/game"}
+}));
 app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,lastError}));
 app.post("/connect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
