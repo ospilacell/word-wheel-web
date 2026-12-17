@@ -28,6 +28,8 @@
 /* Persistent mini host */
 #wwMiniHost{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:7px;border:1px solid #77d9f2;border-radius:999px;padding:7px 11px 7px 7px;background:linear-gradient(135deg,#142d54f2,#49236af2);color:#fff;box-shadow:0 5px 20px #0008;font:900 11px system-ui;cursor:pointer;touch-action:manipulation}#wwMiniHostFace{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#ff9c67);font-size:22px}#wwMiniHost:active{transform:scale(.94)}#wwMiniHost small{display:block;color:#a9f4f2;font-size:9px;font-weight:700}
 @keyframes wwHostBounce{0%{transform:scale(.65) rotate(-15deg)}60%{transform:scale(1.25) rotate(12deg)}100%{transform:scale(1) rotate(0)}}#wwMiniHostFace.wwHostBounce{animation:wwHostBounce .48s ease-out}
+
+@keyframes wwTalking{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.08)}50%{transform:translateY(0) scale(.96)}75%{transform:translateY(-2px) scale(1.05)}}#wwMiniHostFace.wwTalking{animation:wwTalking .34s ease-in-out infinite}#wwMiniHost.wwTalking{box-shadow:0 0 0 3px #66e6d455,0 5px 24px #48d9e888}
 </style></head><body><main class="app">
 <header class="top"><div class="brand">WORD <span>WHEEL</span> <small style="font-size:9px;color:#9fb1d1">WEB DEMO</small></div><button id="fullscreenBtn" style="border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:18px;padding:5px 8px;font-size:10px;font-weight:900">⛶ LAYAR PENUH</button><button id="liveSettings" style="border:1px solid #55a9b8;background:#183d55;color:#8df3ed;border-radius:18px;padding:5px 9px;font-size:10px;font-weight:900">● LIVE</button><div class="coins">💎 <span id="coins">200</span></div></header>
 <section class="hud"><div><small>PROGRES</small><div style="font-weight:850">⭐ <span id="solved">0</span>/<span id="total">3</span></div></div><div class="level">LEVEL <span id="level">1</span><small id="bonus">BONUS 0</small></div><div class="xp"><span id="xp">0</span> / 120 XP<div class="progress"><i id="xpbar"></i></div></div></section>
@@ -92,6 +94,8 @@ function wwSound(kind){
 
 const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Wih, jago juga!','Betul! Otak encer nih!','Ciee, dapat juga!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['Taraaa! Juara roda huruf!','Level beres! Goyang dulu!','Mantap jiwa, pecah telor!'],gift:['Wih, sultan mampir! Makasih hadiahnya!','Aduh, dimanjain nih! Terima kasih!','Gift masuk! Rezeki nomplok!']};
 let wwSpeechLast=0;
+
+function wwSetTalking(on){const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace');host?.classList.toggle('wwTalking',!!on);face?.classList.toggle('wwTalking',!!on);}
 function wwFunny(kind,force=false){
  try{
   if(!('speechSynthesis' in window)||!wwFunnyLines[kind])return;
@@ -99,7 +103,8 @@ function wwFunny(kind,force=false){
   const phrase=wwFunnyLines[kind][Math.floor(Math.random()*wwFunnyLines[kind].length)];
   const utter=new SpeechSynthesisUtterance(phrase);utter.lang='id-ID';utter.rate=kind==='win'?1.08:1.13;utter.pitch=kind==='gift'?1.35:1.2;utter.volume=.78;
   const voices=speechSynthesis.getVoices();const idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
-  speechSynthesis.cancel();speechSynthesis.speak(utter);
+  utter.onstart=()=>wwSetTalking(true);utter.onend=()=>wwSetTalking(false);utter.onerror=()=>wwSetTalking(false);
+  speechSynthesis.cancel();wwSetTalking(false);speechSynthesis.speak(utter);
  }catch(e){}
 }
 
@@ -236,6 +241,7 @@ function wwHostSpeak(kind){
   speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(phrase);u.lang='id-ID';u.rate=1.02;u.pitch=kind==='intro'?1.08:1.2;u.volume=.9;
   const v=speechSynthesis.getVoices().find(x=>/^id(-|_)/i.test(x.lang));if(v)u.voice=v;
+  u.onstart=()=>wwSetTalking(true);u.onend=()=>wwSetTalking(false);u.onerror=()=>wwSetTalking(false);
   speechSynthesis.speak(u);
  }catch(e){}
 }
