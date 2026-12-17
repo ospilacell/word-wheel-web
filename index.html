@@ -100,7 +100,10 @@ function wwHostEmote(emoji){
  if(!host||!face)return;
  face.textContent=emoji;host.classList.remove('wwHostBounce');void host.offsetWidth;host.classList.add('wwHostBounce');
  if(wwHostEmoteTimer)clearTimeout(wwHostEmoteTimer);
- wwHostEmoteTimer=setTimeout(()=>{host.classList.remove('wwHostBounce');if(face.textContent===emoji)face.textContent='🤖';},950);
+ wwHostEmoteTimer=setTimeout(function restoreHostEmote(){
+  if(wwSpeechBusy||wwSpeechQueue.length){wwHostEmoteTimer=setTimeout(restoreHostEmote,250);return;}
+  host.classList.remove('wwHostBounce');if(face.textContent===emoji)face.textContent='🤖';wwHostEmoteTimer=null;
+ },950);
 }
 function wwPlayNextSpeech(){
  if(wwSpeechBusy||!wwSpeechQueue.length||!('speechSynthesis' in window))return;
@@ -279,8 +282,13 @@ function receiveLiveComment(msg){
   liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!');
   const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
-  if(idx<0){$('status').textContent='Komentar diterima: '+rawComment.slice(0,55);return;}
-  wwSound('correct');wwFunny('correct');wwVisual('correct',who+' menjawab '+word+'!');found.add(idx);awardEventPoints(msg,100,'jawaban benar');xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
+  if(idx<0){
+   const alreadyIdx=current().words.findIndex(s=>s.w===word);
+   if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+word+' sudah ditemukan.';}
+   else $('status').textContent='Komentar diterima: '+rawComment.slice(0,55);
+   return;
+  }
+  wwSound('correct');wwFunny('correct');wwHostEmote('😎');wwVisual('correct',who+' menjawab '+word+'!');found.add(idx);awardEventPoints(msg,100,'jawaban benar');xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
   liveStatus('🎉 '+who+' menjawab '+word+' dengan benar!');addLiveEvent('🏆 '+who+' benar: '+word);drawBoard();
   if(found.size===current().words.length)setTimeout(showWin,450);
   return;
@@ -356,7 +364,7 @@ if(voiceTestBtn){voiceTestBtn.addEventListener('click',()=>{wwVisual('test');wwS
 
 
 const wwMiniHost=document.getElementById('wwMiniHost');
-if(wwMiniHost){wwMiniHost.addEventListener('click',()=>{wwVisual('test','Host LIVE aktif! Ayo ramaikan permainan!');wwHostSpeak('intro');const face=document.getElementById('wwMiniHostFace');if(face){face.textContent='😜';setTimeout(()=>face.textContent='🤖',1100);}});}
+if(wwMiniHost){wwMiniHost.addEventListener('click',()=>{wwVisual('test','Host LIVE aktif! Ayo ramaikan permainan!');wwHostEmote('😜');wwHostSpeak('intro');});}
 const fullscreenBtn=document.getElementById('fullscreenBtn');
 if(fullscreenBtn){
   fullscreenBtn.addEventListener('click',async()=>{
