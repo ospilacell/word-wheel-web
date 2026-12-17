@@ -26,7 +26,10 @@
 <div style="background:#10213e;border:1px solid #385477;border-radius:8px;padding:6px"><b id="evPeople">0</b><small style="display:block;color:#aab8d8;font-size:9px">PENONTON</small></div>
 </div>
 <div style="display:flex;justify-content:space-between;color:#ffd45a;font-size:10px;font-weight:800;margin:4px 0"><span>🎁 BONUS GIFT</span><span id="evDiamonds">0 diamond</span></div>
-<div id="eventFeed" style="height:112px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;font-size:10px;color:#eaf2ff;line-height:1.45">Menunggu event TikTok LIVE…</div>
+<div style="display:flex;gap:5px;margin:8px 0"><button id="eventStart" style="flex:1;padding:8px;background:#24a46a;color:white;border:0;border-radius:7px;font-size:10px">MULAI EVENT</button><button id="eventPause" style="flex:1;padding:8px;background:#d69b24;color:#111;border:0;border-radius:7px;font-size:10px">JEDA</button><button id="eventEnd" style="flex:1;padding:8px;background:#b43d50;color:white;border:0;border-radius:7px;font-size:10px">AKHIRI</button></div>
+<div style="display:flex;align-items:center;justify-content:space-between;color:#eaf2ff;font-size:10px;margin:5px 0"><b id="eventMode">EVENT BELUM DIMULAI</b><label>Bonus gift / diamond <input id="giftRate" type="number" min="0" max="100" value="1" style="width:38px;padding:3px;border-radius:5px"></label></div>
+<div id="eventFeed" style="height:90px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;font-size:10px;color:#eaf2ff;line-height:1.45">Menunggu event TikTok LIVE…</div>
+<div style="text-align:left;color:#ffd45a;font-size:10px;font-weight:bold;margin:8px 0 4px">🏆 TOP PEMAIN LIVE</div><div id="eventLeaderboard" style="max-height:92px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada skor.</div>
 <p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
 <button id="autoNextToggle" style="margin-top:10px;border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:12px;padding:9px 14px;font-weight:850;font-size:11px">AUTO NEXT: AKTIF</button></div></div>
 <script>
@@ -88,6 +91,26 @@ $('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBri
 $('liveClose').onclick=()=>livePanel.style.display='none';
 function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0,90);}
 const liveEventStats={comments:0,gifts:0,likes:0,people:0,diamonds:0};
+let eventStatus='idle';
+const eventScores=new Map();
+function renderEventBoard(){
+ const el=$('eventLeaderboard');if(!el)return;
+ const rows=[...eventScores.entries()].sort((a,b)=>b[1].score-a[1].score).slice(0,10);
+ el.innerHTML='';
+ if(!rows.length){el.textContent='Belum ada skor.';return;}
+ rows.forEach(([id,p],i)=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;padding:3px 0';const name=document.createElement('span');name.textContent=(i+1)+'. '+p.name;const score=document.createElement('b');score.textContent=p.score+' poin';row.append(name,score);el.append(row);});
+}
+function awardEventPoints(msg,points,reason){
+ if(eventStatus!=='running'||points<=0)return;
+ const id=String(msg.uniqueId||msg.nickname||'penonton').toLowerCase();
+ const p=eventScores.get(id)||{name:String(msg.nickname||id),score:0};
+ p.score+=points;eventScores.set(id,p);renderEventBoard();
+ addLiveEvent('🏅 '+p.name+' +'+points+' poin ('+reason+')');
+}
+$('eventStart').onclick=()=>{if(eventStatus==='ended'){eventScores.clear();renderEventBoard();}eventStatus='running';$('eventMode').textContent='● EVENT BERJALAN';$('eventMode').style.color='#70efae';liveStatus('LIVE EVENT dimulai.');};
+$('eventPause').onclick=()=>{if(eventStatus!=='running')return;eventStatus='paused';$('eventMode').textContent='Ⅱ EVENT DIJEDA';$('eventMode').style.color='#ffd45a';liveStatus('LIVE EVENT dijeda.');};
+$('eventEnd').onclick=()=>{if(eventStatus==='idle')return;eventStatus='ended';$('eventMode').textContent='■ EVENT SELESAI';$('eventMode').style.color='#ff8999';renderEventBoard();liveStatus('LIVE EVENT diakhiri. Leaderboard dipertahankan sampai event baru.');};
+
 function addLiveEvent(line){
  const feed=$('eventFeed');if(!feed)return;
  if(feed.textContent==='Menunggu event TikTok LIVE…')feed.textContent='';
@@ -112,7 +135,7 @@ function receiveLiveComment(msg){
   const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
   if(idx<0){$('status').textContent='Komentar diterima: '+rawComment.slice(0,55);return;}
-  found.add(idx);xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
+  found.add(idx);awardEventPoints(msg,100,'jawaban benar');xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
   liveStatus('🎉 '+who+' menjawab '+word+' dengan benar!');addLiveEvent('🏆 '+who+' benar: '+word);drawBoard();
   if(found.size===current().words.length)setTimeout(showWin,450);
   return;
@@ -122,6 +145,8 @@ function receiveLiveComment(msg){
   const diamonds=Math.max(0,Number(msg.diamondCount)||0)*Math.max(1,Number(msg.repeatCount)||1);
   liveEventStats.gifts++;liveEventStats.diamonds+=diamonds;updateLiveStats();
   const gift=String(msg.giftName||'Gift');
+  const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));
+  awardEventPoints(msg,Math.floor(diamonds*rate),'bonus gift');
   addLiveEvent('🎁 '+who+' kirim '+gift+' (+'+diamonds+' diamond bonus)');
   liveStatus('🎁 Gift dari '+who+': '+gift+' • '+diamonds+' diamond bonus');return;
  }
