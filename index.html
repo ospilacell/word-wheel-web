@@ -85,6 +85,7 @@ $('liveConnect').onclick=async()=>{
    catch(err){liveStatus('Gagal: '+err.message);liveSocket?.close();}
   };
   liveSocket.onerror=()=>liveStatus('Koneksi gagal. Periksa URL, token, dan hosting.');
+  liveSocket.onclose=()=>{if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}liveStatus('WebSocket terputus. Tekan HUBUNGKAN untuk mencoba lagi.');};
   liveStatus('Membuka koneksi bridge…');
  }catch(err){liveStatus('Gagal: '+err.message);}
 };
