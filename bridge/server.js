@@ -40,6 +40,44 @@ app.get("/", (_req,res) => res.json({
   endpoints:{health:"/health",connect:"POST /connect",disconnect:"POST /disconnect",websocket:"/game"}
 }));
 app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,eventTypes:["comment","gift","like","join","follow","share"],lastError}));
+
+// In-memory LIVE Arena scores shared by connected game clients.
+// Scores survive browser refreshes while this bridge process remains running.
+const arenaScores = new Map();
+let arenaEventStatus = "idle";
+let arenaUpdatedAt = null;
+app.get("/event/leaderboard", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  const scores = [...arenaScores.entries()]
+    .map(([uniqueId,p])=>({uniqueId,nickname:p.nickname,score:p.score}))
+    .sort((a,b)=>b.score-a.score).slice(0,50);
+  res.json({ok:true,status:arenaEventStatus,updatedAt:arenaUpdatedAt,scores});
+});
+app.post("/event/state", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  const status = String(req.body?.status || "");
+  if (!["running","paused","ended"].includes(status)) return res.status(400).json({error:"invalid event status"});
+  if (status === "running" && req.body?.reset === true) arenaScores.clear();
+  arenaEventStatus = status;
+  arenaUpdatedAt = new Date().toISOString();
+  broadcast({type:"eventState",status:arenaEventStatus,at:Date.now()});
+  res.json({ok:true,status:arenaEventStatus});
+});
+app.post("/event/score", (req,res) => {
+  if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
+  if (arenaEventStatus !== "running") return res.status(409).json({error:"event_not_running"});
+  const uniqueId = String(req.body?.uniqueId || "").trim().toLowerCase().slice(0,40);
+  const nickname = String(req.body?.nickname || uniqueId || "Penonton").trim().slice(0,60);
+  const points = Math.floor(Number(req.body?.points));
+  if (!uniqueId || !Number.isFinite(points) || points < 1 || points > 100000) return res.status(400).json({error:"invalid score"});
+  const current = arenaScores.get(uniqueId) || {nickname,score:0};
+  current.nickname = nickname;
+  current.score += points;
+  arenaScores.set(uniqueId,current);
+  arenaUpdatedAt = new Date().toISOString();
+  res.json({ok:true,score:current.score,updatedAt:arenaUpdatedAt});
+});
+
 app.post("/connect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
