@@ -126,7 +126,16 @@ function wwPlayNextSpeech(){
 }
 function wwQueueSpeech(text,profile='game'){
  if(!('speechSynthesis' in window)||!text)return;
- if(wwSpeechQueue.length>=4)wwSpeechQueue.shift();
+ const last=wwSpeechQueue[wwSpeechQueue.length-1];
+ if(last&&last.text===text)return;
+ // Keep the queue short on mobile; preserve the dedicated voice-test line.
+ const maxQueued=3;
+ if(wwSpeechQueue.length>=maxQueued){
+  const disposable=wwSpeechQueue.findIndex(job=>job.profile==='game');
+  if(disposable>=0)wwSpeechQueue.splice(disposable,1);
+  else if(profile==='game')return;
+  else wwSpeechQueue.shift();
+ }
  wwSpeechQueue.push({text,profile});wwPlayNextSpeech();
 }
 function wwFunny(kind,force=false){
