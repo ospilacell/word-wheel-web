@@ -299,10 +299,10 @@ function wwHostSpeak(kind,name=''){
    if(now-wwHostSpeechLast<4500)return;
    const guest=String(name||'').replace(/^@/,'').trim().slice(0,24),who=guest||'teman';
    const lines={
-    intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng komunitas DudiFamily!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily!'],
-    join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng komunitas DudiFamily!','Selamat datang, '+who+'! Roda huruf siap dimainkan!'],
-    follow:['Terima kasih, '+who+', sudah follow! Senang kamu jadi bagian dari DudiFamily!','Wah, '+who+' sudah follow! Terima kasih, sampai ketemu lagi di permainan berikutnya!'],
-    share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu DudiFamily bertemu teman baru. Terima kasih sudah share!']
+    intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng komunitas DudiFamily!','Selamat datang di komunitas DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan komunitas DudiFamily!'],
+    join:['Halo '+who+'! Selamat datang di komunitas DudiFamily. Yuk ikut seru-seruan tebak kata!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng komunitas DudiFamily!','Selamat datang, '+who+'! Roda huruf siap dimainkan!'],
+    follow:['Terima kasih, '+who+', sudah follow! Senang kamu jadi bagian dari komunitas DudiFamily!','Wah, '+who+' sudah follow! Terima kasih, sampai ketemu lagi di permainan berikutnya!'],
+    share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu komunitas DudiFamily bertemu teman baru. Terima kasih sudah share!']
    };
    const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
    wwHostSpeechLast=now;wwQueueSpeech(phrase,'host');
