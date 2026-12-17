@@ -39,7 +39,7 @@ app.get("/", (_req,res) => res.json({
   frontend:"https://ospilacell.github.io/word-wheel-web/",
   endpoints:{health:"/health",connect:"POST /connect",disconnect:"POST /disconnect",websocket:"/game"}
 }));
-app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,lastError}));
+app.get("/health", (_req,res) => res.json({ok:true,status:liveStatus,handle:liveHandle,clients:clients.size,chatCount,lastChatAt,eventTypes:["comment","gift","like","join","follow","share"],lastError}));
 app.post("/connect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
@@ -60,6 +60,50 @@ app.post("/connect", async (req,res) => {
       const nickname = String(data.user?.nickname || data.user?.uniqueId || "Penonton").slice(0,60);
       const uniqueId = String(data.user?.uniqueId || "").slice(0,40);
       broadcast({type:"comment",comment,nickname,uniqueId,at:Date.now()});
+    });
+
+    // Forward additional TikTok LIVE events without changing the existing CHAT path.
+    const eventUser = data => ({
+      nickname: String(data?.user?.nickname || data?.user?.uniqueId || "Penonton").slice(0,60),
+      uniqueId: String(data?.user?.uniqueId || "").slice(0,40)
+    });
+    const eventName = (key, fallback) => WebcastEvent?.[key] || fallback;
+    const giftEvent = eventName("GIFT","gift");
+    const likeEvent = eventName("LIKE","like");
+    const memberEvent = eventName("MEMBER","member");
+    const socialEvent = eventName("SOCIAL","social");
+    let likeDelta = 0;
+    let likeFlushTimer = null;
+    const queueLike = data => {
+      const delta = Math.max(0, Number(data?.likeCount ?? data?.count ?? 1) || 0);
+      likeDelta += delta;
+      if (likeFlushTimer) return;
+      likeFlushTimer = setTimeout(() => {
+        const total = likeDelta;
+        likeDelta = 0;
+        likeFlushTimer = null;
+        if (total > 0) broadcast({type:"like",count:total,totalLikeCount:Number(data?.totalLikeCount)||null,...eventUser(data),at:Date.now()});
+      },1000);
+    };
+    conn.on(giftEvent, data => {
+      broadcast({
+        type:"gift",
+        giftId:Number(data?.giftId ?? data?.gift_id)||null,
+        giftName:String(data?.giftDetails?.giftName || data?.giftName || data?.gift?.name || "Gift").slice(0,80),
+        diamondCount:Number(data?.diamondCount ?? data?.giftDetails?.diamondCount ?? data?.gift?.diamond_count)||0,
+        repeatCount:Number(data?.repeatCount ?? data?.repeat_count)||1,
+        repeatEnd:Boolean(data?.repeatEnd ?? data?.repeat_end ?? true),
+        ...eventUser(data),at:Date.now()
+      });
+    });
+    conn.on(likeEvent, queueLike);
+    conn.on(memberEvent, data => {
+      broadcast({type:"join",...eventUser(data),at:Date.now()});
+    });
+    conn.on(socialEvent, data => {
+      const action=String(data?.displayType || data?.label || data?.action || "").toLowerCase();
+      if (action.includes("follow")) broadcast({type:"follow",...eventUser(data),at:Date.now()});
+      else if (action.includes("share")) broadcast({type:"share",...eventUser(data),at:Date.now()});
     });
     conn.on("error", err => {
       lastError = String(err?.message || err).slice(0,180);
