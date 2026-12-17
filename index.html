@@ -236,19 +236,22 @@ $('testGiftBtn').onclick=()=>{const rate=Math.max(0,Math.min(100,Number($('giftR
 let wwLocalGiftSimCount=0;
 $('localGiftSimBtn').onclick=()=>{
  const samples=[
-  {name:'Rose',diamonds:1,combo:1,who:'PENONTON DEMO'},
-  {name:'TikTok',diamonds:1,combo:5,who:'BOBOT DEMO'},
-  {name:'Perfume',diamonds:20,combo:3,who:'SULTAN DEMO'},
-  {name:'Lion',diamonds:29999,combo:1,who:'BOS BESAR DEMO'}
+  {name:'Rose',giftId:'demo-rose-001',diamonds:1,combo:1,who:'PENONTON DEMO'},
+  {name:'TikTok',giftId:'demo-tiktok-002',diamonds:1,combo:5,who:'BOBOT DEMO'},
+  {name:'Perfume',giftId:'demo-perfume-003',diamonds:20,combo:3,who:'SULTAN DEMO'},
+  {name:'Lion',giftId:'demo-lion-004',diamonds:29999,combo:1,who:'BOS BESAR DEMO'},
+  {name:'Gift misterius (tanpa ID)',diamonds:50,combo:2,who:'PENONTON MISTERIUS'}
  ];
  const sample=samples[wwLocalGiftSimCount%samples.length];wwLocalGiftSimCount++;
  const total=sample.diamonds*sample.combo;
  const detail=sample.who+' mengirim '+sample.name+'! • '+total.toLocaleString('id-ID')+' diamond'+(sample.combo>1?' • COMBO x'+sample.combo:'');
- wwFunny('gift');wwSound('gift');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total);
+ const simulatedEvent={giftId:sample.giftId,giftName:sample.name,diamondCount:sample.diamonds,repeatCount:sample.combo,repeatEnd:true};
+ wwFunny('gift');wwSound('gift');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);
  liveEventStats.gifts++;liveEventStats.diamonds+=total;updateLiveStats();
- addLiveEvent('🧪 SIMULASI: '+sample.who+' kirim '+sample.name+' (+'+total.toLocaleString('id-ID')+' diamond)');
+ const idLabel=sample.giftId?'ID '+sample.giftId:'ID tidak tersedia — fallback aktif';
+ addLiveEvent('🧪 SIMULASI: '+sample.who+' kirim '+sample.name+' (+'+total.toLocaleString('id-ID')+' diamond; '+idLabel+')');
  liveStatus('🧪 SIMULASI GIFT OFFLINE — '+sample.name+' • '+total.toLocaleString('id-ID')+' diamond');
- $('testStatus').textContent='Simulasi lokal berhasil. Tidak ada koneksi TikTok atau perubahan skor LIVE.';
+ $('testStatus').textContent='Simulasi lokal berhasil: '+(sample.giftId?'gift ID terbaca.':'gift tanpa ID memakai fallback.')+' Tidak ada koneksi TikTok atau perubahan skor LIVE.';
 };
 
 $('testResetBtn').onclick=async()=>{try{await arenaRequest('/event/test/reset','POST',{});$('testStatus').textContent='Skor tes dibersihkan. Skor LIVE asli tidak berubah.';await loadArenaTestLeaderboard();}catch(e){$('testStatus').textContent='Gagal reset tes: '+e.message;}};
