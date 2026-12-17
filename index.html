@@ -101,7 +101,7 @@ function wwHostEmote(emoji){
  face.textContent=emoji;host.classList.remove('wwHostBounce');void host.offsetWidth;host.classList.add('wwHostBounce');
  if(wwHostEmoteTimer)clearTimeout(wwHostEmoteTimer);
  wwHostEmoteTimer=setTimeout(function restoreHostEmote(){
-  if(wwSpeechBusy){wwHostEmoteTimer=setTimeout(restoreHostEmote,250);return;}
+  if(wwSpeechBusy||wwSpeechQueue.length){wwHostEmoteTimer=setTimeout(restoreHostEmote,250);return;}
   host.classList.remove('wwHostBounce');if(face.textContent===emoji)face.textContent='🤖';wwHostEmoteTimer=null;
  },950);
 }
