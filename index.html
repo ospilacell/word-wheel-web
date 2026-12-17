@@ -82,7 +82,7 @@ $('liveConnect').onclick=async()=>{
   liveSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
   liveSocket.onmessage=e=>{try{receiveLiveComment(JSON.parse(e.data));}catch{}};
   liveSocket.onopen=async()=>{
-   liveHeartbeat=setInterval(()=>{if(liveSocket&&liveSocket.readyState===WebSocket.OPEN)liveSocket.send('ping');},60000);
+   liveHeartbeat=setInterval(()=>{if(liveSocket&&liveSocket.readyState===WebSocket.OPEN)liveSocket.send('ping');},20000);
    try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');liveStatus('Permintaan koneksi LIVE dikirim.');}
    catch(err){liveStatus('Gagal: '+err.message);liveSocket?.close();}
   };
