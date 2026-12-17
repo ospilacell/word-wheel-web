@@ -30,6 +30,10 @@
 <div style="display:flex;align-items:center;justify-content:space-between;color:#eaf2ff;font-size:10px;margin:5px 0"><b id="eventMode">EVENT BELUM DIMULAI</b><label>Bonus gift / diamond <input id="giftRate" type="number" min="0" max="100" value="1" style="width:38px;padding:3px;border-radius:5px"></label></div>
 <div id="eventFeed" style="height:90px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;font-size:10px;color:#eaf2ff;line-height:1.45">Menunggu event TikTok LIVE…</div>
 <div style="text-align:left;color:#ffd45a;font-size:10px;font-weight:bold;margin:8px 0 4px">🏆 TOP PEMAIN LIVE</div><div id="eventLeaderboard" style="max-height:92px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada skor.</div>
+ <div style="text-align:left;color:#8df3ed;font-size:10px;font-weight:bold;margin:10px 0 4px">🧪 MODE TES TERPISAH (BUKAN SKOR LIVE)</div>
+ <div style="display:flex;gap:6px;margin:5px 0"><button id="testScoreBtn" style="flex:1;padding:8px;background:#276b83;color:white;border:0;border-radius:7px;font-size:10px">TES +100 POIN</button><button id="testGiftBtn" style="flex:1;padding:8px;background:#7653a6;color:white;border:0;border-radius:7px;font-size:10px">TES BONUS GIFT</button><button id="testResetBtn" style="padding:8px;background:#52627d;color:white;border:0;border-radius:7px;font-size:10px">RESET TES</button></div>
+ <div id="eventTestLeaderboard" style="max-height:65px;overflow:auto;text-align:left;background:#10213e;border:1px dashed #5d8ca6;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada hasil tes.</div>
+ <p id="testStatus" style="font-size:10px;color:#8df3ed;margin:5px 0">Tes hanya aktif saat EVENT BERJALAN.</p>
 <p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
 <button id="autoNextToggle" style="margin-top:10px;border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:12px;padding:9px 14px;font-weight:850;font-size:11px">AUTO NEXT: AKTIF</button></div></div>
 <script>
@@ -87,7 +91,7 @@ render();addEventListener('resize',drawWheel);
 
 let liveSocket=null,liveHeartbeat=null;
 const livePanel=$('livePanel'),liveState=$('liveState');
-$('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; };
+$('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; loadArenaLeaderboard(); loadArenaTestLeaderboard(); };
 $('liveClose').onclick=()=>livePanel.style.display='none';
 function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0,90);}
 const liveEventStats={comments:0,gifts:0,likes:0,people:0,diamonds:0};
@@ -104,6 +108,21 @@ async function loadArenaLeaderboard(){
  try{const data=await arenaRequest('/event/leaderboard');eventScores.clear();(data.scores||[]).forEach(p=>eventScores.set(p.uniqueId,{name:p.nickname,score:p.score}));if(data.status&&data.status!=='idle'){eventStatus=data.status;$('eventMode').textContent=data.status==='running'?'● EVENT BERJALAN':data.status==='paused'?'Ⅱ EVENT DIJEDA':'■ EVENT SELESAI';}renderEventBoard();}
  catch(e){addLiveEvent('Sinkron skor server: '+e.message);}
 }
+async function loadArenaTestLeaderboard(){
+ try{const data=await arenaRequest('/event/test/leaderboard');const el=$('eventTestLeaderboard');el.innerHTML='';
+  if(!(data.scores||[]).length){el.textContent='Belum ada hasil tes.';return;}
+  data.scores.forEach((p,i)=>{const row=document.createElement('div');row.style.cssText='display:flex;justify-content:space-between;padding:2px 0';const n=document.createElement('span');n.textContent=(i+1)+'. '+p.nickname;const s=document.createElement('b');s.textContent=p.score+' poin';row.append(n,s);el.append(row);});
+ }catch(e){$('testStatus').textContent='Tes belum tersambung: '+e.message;}
+}
+async function sendArenaTest(points,label){
+ try{const data=await arenaRequest('/event/test/score','POST',{uniqueId:'uji-coba',nickname:'PESERTA UJI COBA',points});
+  $('testStatus').textContent='Berhasil: '+label+' +'+points+' poin (total tes '+data.score+').';await loadArenaTestLeaderboard();
+ }catch(e){$('testStatus').textContent='Tes gagal: '+e.message;}
+}
+$('testScoreBtn').onclick=()=>sendArenaTest(100,'jawaban benar');
+$('testGiftBtn').onclick=()=>{const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));const points=Math.max(1,rate*10);sendArenaTest(points,'bonus gift simulasi');};
+$('testResetBtn').onclick=async()=>{try{await arenaRequest('/event/test/reset','POST',{});$('testStatus').textContent='Skor tes dibersihkan. Skor LIVE asli tidak berubah.';await loadArenaTestLeaderboard();}catch(e){$('testStatus').textContent='Gagal reset tes: '+e.message;}};
+
 function renderEventBoard(){
  const el=$('eventLeaderboard');if(!el)return;
  const rows=[...eventScores.entries()].sort((a,b)=>b[1].score-a[1].score).slice(0,10);
