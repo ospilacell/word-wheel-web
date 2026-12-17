@@ -93,6 +93,17 @@ function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0
 const liveEventStats={comments:0,gifts:0,likes:0,people:0,diamonds:0};
 let eventStatus='idle';
 const eventScores=new Map();
+async function arenaRequest(path,method='GET',body=null){
+ const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
+ const token=$('bridgeToken').value.trim();
+ if(!base||!token)throw new Error('Bridge URL/token belum diisi');
+ const response=await fetch(base+path,{method,headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:body?JSON.stringify(body):undefined});
+ const data=await response.json();if(!response.ok)throw new Error(data.error||('HTTP '+response.status));return data;
+}
+async function loadArenaLeaderboard(){
+ try{const data=await arenaRequest('/event/leaderboard');eventScores.clear();(data.scores||[]).forEach(p=>eventScores.set(p.uniqueId,{name:p.nickname,score:p.score}));if(data.status&&data.status!=='idle'){eventStatus=data.status;$('eventMode').textContent=data.status==='running'?'● EVENT BERJALAN':data.status==='paused'?'Ⅱ EVENT DIJEDA':'■ EVENT SELESAI';}renderEventBoard();}
+ catch(e){addLiveEvent('Sinkron skor server: '+e.message);}
+}
 function renderEventBoard(){
  const el=$('eventLeaderboard');if(!el)return;
  const rows=[...eventScores.entries()].sort((a,b)=>b[1].score-a[1].score).slice(0,10);
@@ -106,10 +117,11 @@ function awardEventPoints(msg,points,reason){
  const p=eventScores.get(id)||{name:String(msg.nickname||id),score:0};
  p.score+=points;eventScores.set(id,p);renderEventBoard();
  addLiveEvent('🏅 '+p.name+' +'+points+' poin ('+reason+')');
+ arenaRequest('/event/score','POST',{uniqueId:id,nickname:p.name,points}).then(loadArenaLeaderboard).catch(e=>addLiveEvent('Gagal simpan skor: '+e.message));
 }
-$('eventStart').onclick=()=>{if(eventStatus==='ended'){eventScores.clear();renderEventBoard();}eventStatus='running';$('eventMode').textContent='● EVENT BERJALAN';$('eventMode').style.color='#70efae';liveStatus('LIVE EVENT dimulai.');};
-$('eventPause').onclick=()=>{if(eventStatus!=='running')return;eventStatus='paused';$('eventMode').textContent='Ⅱ EVENT DIJEDA';$('eventMode').style.color='#ffd45a';liveStatus('LIVE EVENT dijeda.');};
-$('eventEnd').onclick=()=>{if(eventStatus==='idle')return;eventStatus='ended';$('eventMode').textContent='■ EVENT SELESAI';$('eventMode').style.color='#ff8999';renderEventBoard();liveStatus('LIVE EVENT diakhiri. Leaderboard dipertahankan sampai event baru.');};
+$('eventStart').onclick=async()=>{const reset=eventStatus==='ended';try{await arenaRequest('/event/state','POST',{status:'running',reset});if(reset){eventScores.clear();renderEventBoard();}eventStatus='running';$('eventMode').textContent='● EVENT BERJALAN';$('eventMode').style.color='#70efae';liveStatus('LIVE EVENT dimulai.');}catch(e){liveStatus('Gagal mulai event: '+e.message);}};
+$('eventPause').onclick=async()=>{if(eventStatus!=='running')return;try{await arenaRequest('/event/state','POST',{status:'paused'});eventStatus='paused';$('eventMode').textContent='Ⅱ EVENT DIJEDA';$('eventMode').style.color='#ffd45a';liveStatus('LIVE EVENT dijeda.');}catch(e){liveStatus('Gagal jeda event: '+e.message);}};
+$('eventEnd').onclick=async()=>{if(eventStatus==='idle')return;try{await arenaRequest('/event/state','POST',{status:'ended'});eventStatus='ended';$('eventMode').textContent='■ EVENT SELESAI';$('eventMode').style.color='#ff8999';renderEventBoard();liveStatus('LIVE EVENT diakhiri. Leaderboard dipertahankan sampai event baru.');}catch(e){liveStatus('Gagal akhiri event: '+e.message);}};
 
 function addLiveEvent(line){
  const feed=$('eventFeed');if(!feed)return;
@@ -160,6 +172,7 @@ function receiveLiveComment(msg){
  if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);return;}
  if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);return;}
 }
+loadArenaLeaderboard();
 $('liveConnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
  const token=$('bridgeToken').value.trim(),username=$('tiktokUser').value.trim().replace(/^@/,'');
