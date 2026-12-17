@@ -76,7 +76,8 @@ app.post("/event/score", (req,res) => {
   current.score += points;
   arenaScores.set(uniqueId,current);
   arenaUpdatedAt = new Date().toISOString();
-  res.json({ok:true,score:current.sc
+  res.json({ok:true,score:current.score,updatedAt:arenaUpdatedAt});
+});
 
 // Isolated test leaderboard: simulated scores never mix with real LIVE participants.
 app.get("/event/test/leaderboard", (req,res) => {
@@ -103,8 +104,6 @@ app.post("/event/test/reset", (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   arenaTestScores.clear();
   res.json({ok:true,cleared:true});
-});
-ore,updatedAt:arenaUpdatedAt});
 });
 
 app.post("/connect", async (req,res) => {
