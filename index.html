@@ -141,7 +141,15 @@ function wwQueueSpeech(text,profile='game'){
   else if(profile==='game')return;
   else if(wwSpeechQueue.length>=maxQueued+2)return;
  }
- wwSpeechQueue.push({text,profile});wwPlayNextSpeech();
+ // Protected speech must jump ahead of queued game chatter without interrupting speech already playing.
+ if(profile==='host'||profile==='test'){
+  const firstGame=wwSpeechQueue.findIndex(job=>job.profile==='game');
+  const insertAt=firstGame<0?wwSpeechQueue.length:firstGame;
+  wwSpeechQueue.splice(insertAt,0,{text,profile});
+ }else{
+  wwSpeechQueue.push({text,profile});
+ }
+ wwPlayNextSpeech();
 }
 function wwFunny(kind,force=false){
  if(!wwFunnyLines[kind])return;
