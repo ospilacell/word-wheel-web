@@ -49,6 +49,7 @@
 <div style="text-align:left;color:#ffd45a;font-size:10px;font-weight:bold;margin:8px 0 4px">🏆 TOP PEMAIN LIVE</div><div id="eventLeaderboard" style="max-height:92px;overflow:auto;text-align:left;background:#10213e;border:1px solid #385477;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada skor.</div>
  <div style="text-align:left;color:#8df3ed;font-size:10px;font-weight:bold;margin:10px 0 4px">🧪 MODE TES TERPISAH (BUKAN SKOR LIVE)</div>
  <div style="display:flex;gap:6px;margin:5px 0"><button id="testScoreBtn" style="flex:1;padding:8px;background:#276b83;color:white;border:0;border-radius:7px;font-size:10px">TES +100 POIN</button><button id="testGiftBtn" style="flex:1;padding:8px;background:#7653a6;color:white;border:0;border-radius:7px;font-size:10px">TES BONUS GIFT</button><button id="testResetBtn" style="padding:8px;background:#52627d;color:white;border:0;border-radius:7px;font-size:10px">RESET TES</button></div>
+ <div style="display:flex;gap:6px;margin:5px 0"><button id="localGiftSimBtn" style="flex:1;padding:9px;background:linear-gradient(90deg,#8a55c8,#d45b9b);color:white;border:0;border-radius:8px;font-size:10px;font-weight:900">🎁 SIMULASI GIFT OFFLINE</button></div><p style="font-size:9px;color:#b8c8e2;margin:3px 0 6px">Simulasi lokal: tanpa koneksi TikTok, tanpa WebSocket, tanpa mengubah skor LIVE/server.</p>
  <div id="eventTestLeaderboard" style="max-height:65px;overflow:auto;text-align:left;background:#10213e;border:1px dashed #5d8ca6;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada hasil tes.</div>
  <p id="testStatus" style="font-size:10px;color:#8df3ed;margin:5px 0">Tes hanya aktif saat EVENT BERJALAN.</p>
 <div style="display:flex;gap:7px;margin:9px 0 4px"><button id="wsAuditStart" style="flex:1;padding:9px;background:#276b83;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TES WEBSOCKET</button><button id="wsAuditStop" style="flex:1;padding:9px;background:#52627d;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TUTUP TES</button></div><p id="wsAuditStatus" style="font-size:10px;color:#8df3ed;margin:4px 0">Tes WSS belum dijalankan. Tidak memulai TikTok LIVE.</p><p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
@@ -217,6 +218,23 @@ async function sendArenaTest(points,label){
 }
 $('testScoreBtn').onclick=()=>sendArenaTest(100,'jawaban benar');
 $('testGiftBtn').onclick=()=>{const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));const points=Math.max(1,rate*10);sendArenaTest(points,'bonus gift simulasi');};
+let wwLocalGiftSimCount=0;
+$('localGiftSimBtn').onclick=()=>{
+ const samples=[
+  {name:'Rose',diamonds:1,combo:1,who:'PENONTON DEMO'},
+  {name:'TikTok',diamonds:1,combo:5,who:'BOBOT DEMO'},
+  {name:'Perfume',diamonds:20,combo:3,who:'SULTAN DEMO'},
+  {name:'Lion',diamonds:29999,combo:1,who:'BOS BESAR DEMO'}
+ ];
+ const sample=samples[wwLocalGiftSimCount%samples.length];wwLocalGiftSimCount++;
+ const total=sample.diamonds*sample.combo;
+ const detail=sample.who+' mengirim '+sample.name+'! • '+total.toLocaleString('id-ID')+' diamond'+(sample.combo>1?' • COMBO x'+sample.combo:'');
+ wwFunny('gift');wwSound('gift');wwHostEmote('🎁');wwHostGiftBurst();wwVisual('gift',detail);
+ liveEventStats.gifts++;liveEventStats.diamonds+=total;updateLiveStats();
+ addLiveEvent('🧪 SIMULASI: '+sample.who+' kirim '+sample.name+' (+'+total.toLocaleString('id-ID')+' diamond)');
+ liveStatus('🧪 SIMULASI GIFT OFFLINE — '+sample.name+' • '+total.toLocaleString('id-ID')+' diamond');
+ $('testStatus').textContent='Simulasi lokal berhasil. Tidak ada koneksi TikTok atau perubahan skor LIVE.';
+};
 $('testResetBtn').onclick=async()=>{try{await arenaRequest('/event/test/reset','POST',{});$('testStatus').textContent='Skor tes dibersihkan. Skor LIVE asli tidak berubah.';await loadArenaTestLeaderboard();}catch(e){$('testStatus').textContent='Gagal reset tes: '+e.message;}};
 
 function renderEventBoard(){
