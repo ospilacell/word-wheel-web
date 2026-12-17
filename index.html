@@ -26,7 +26,9 @@
 #wwVisualToast.good{border-color:#6cf0bd}#wwVisualToast.bad{border-color:#ff9b9b}#wwVisualToast.party{border-color:#ffda69;box-shadow:0 0 28px #ffd45a66,0 12px 35px #02081799}
 
 /* Persistent mini host */
-#wwMiniHost{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:7px;border:1px solid #77d9f2;border-radius:999px;padding:7px 11px 7px 7px;background:linear-gradient(135deg,#142d54f2,#49236af2);color:#fff;box-shadow:0 5px 20px #0008;font:900 11px system-ui;cursor:pointer;touch-action:manipulation}#wwMiniHostFace{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#ff9c67);font-size:22px}#wwMiniHost:active{transform:scale(.94)}#wwMiniHost small{display:block;color:#a9f4f2;font-size:9px;font-weight:700}</style></head><body><main class="app">
+#wwMiniHost{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:7px;border:1px solid #77d9f2;border-radius:999px;padding:7px 11px 7px 7px;background:linear-gradient(135deg,#142d54f2,#49236af2);color:#fff;box-shadow:0 5px 20px #0008;font:900 11px system-ui;cursor:pointer;touch-action:manipulation}#wwMiniHostFace{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#ff9c67);font-size:22px}#wwMiniHost:active{transform:scale(.94)}#wwMiniHost small{display:block;color:#a9f4f2;font-size:9px;font-weight:700}
+@keyframes wwHostBounce{0%{transform:scale(.65) rotate(-15deg)}60%{transform:scale(1.25) rotate(12deg)}100%{transform:scale(1) rotate(0)}}#wwMiniHostFace.wwHostBounce{animation:wwHostBounce .48s ease-out}
+</style></head><body><main class="app">
 <header class="top"><div class="brand">WORD <span>WHEEL</span> <small style="font-size:9px;color:#9fb1d1">WEB DEMO</small></div><button id="fullscreenBtn" style="border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:18px;padding:5px 8px;font-size:10px;font-weight:900">⛶ LAYAR PENUH</button><button id="liveSettings" style="border:1px solid #55a9b8;background:#183d55;color:#8df3ed;border-radius:18px;padding:5px 9px;font-size:10px;font-weight:900">● LIVE</button><div class="coins">💎 <span id="coins">200</span></div></header>
 <section class="hud"><div><small>PROGRES</small><div style="font-weight:850">⭐ <span id="solved">0</span>/<span id="total">3</span></div></div><div class="level">LEVEL <span id="level">1</span><small id="bonus">BONUS 0</small></div><div class="xp"><span id="xp">0</span> / 120 XP<div class="progress"><i id="xpbar"></i></div></div></section>
 <div class="subline"><span>Temukan semua kata di papan</span><span id="wordcount">0 kata ditemukan</span></div><section class="board-wrap"><div class="board" id="board"></div></section>
@@ -219,13 +221,24 @@ function updateLiveStats(){
  $('evPeople').textContent=liveEventStats.people;
  $('evDiamonds').textContent=liveEventStats.diamonds+' diamond';
 }
+
+function wwHostReact(kind,message){
+ const face=document.getElementById('wwMiniHostFace');
+ const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!']};
+ const item=map[kind];if(!item)return;
+ if(face){face.textContent=item[0];face.classList.remove('wwHostBounce');void face.offsetWidth;face.classList.add('wwHostBounce');}
+ wwVisual('test',message||item[1]);
+ if(kind==='join'||kind==='follow'||kind==='share'){
+  wwSpeechLast=0;wwFunny('test');
+ }
+}
 function receiveLiveComment(msg){
  if(msg.type==='status'){liveStatus('Status LIVE: '+msg.status+(msg.username?' @'+msg.username:''));addLiveEvent('Status: '+msg.status);return;}
  const who=String(msg.nickname||'Penonton');
  if(msg.type==='comment'){
   const rawComment=String(msg.comment??msg.content??'').trim();if(!rawComment)return;
   liveEventStats.comments++;updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
-  liveStatus('💬 '+who+': '+rawComment);
+  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!');
   const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
   if(idx<0){$('status').textContent='Komentar diterima: '+rawComment.slice(0,55);return;}
@@ -246,13 +259,13 @@ function receiveLiveComment(msg){
  }
  if(msg.type==='like'){
   const count=Math.max(0,Number(msg.count)||0);liveEventStats.likes+=count;updateLiveStats();
-  addLiveEvent('❤️ '+who+' memberi '+count+' like');liveStatus('❤️ Dukungan like: +'+count);return;
+  addLiveEvent('❤️ '+who+' memberi '+count+' like');liveStatus('❤️ Dukungan like: +'+count);wwHostReact('like');return;
  }
  if(msg.type==='join'){
-  liveEventStats.people++;updateLiveStats();addLiveEvent('👋 '+who+' bergabung');liveStatus('👋 Selamat datang, '+who);return;
+  liveEventStats.people++;updateLiveStats();addLiveEvent('👋 '+who+' bergabung');liveStatus('👋 Selamat datang, '+who);wwHostReact('join','Halo '+who+', selamat datang di Word Wheel!');return;
  }
- if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);return;}
- if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);return;}
+ if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);wwHostReact('follow','Makasih sudah follow, '+who+'!');return;}
+ if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);wwHostReact('share','Terima kasih sudah membagikan LIVE, '+who+'!');return;}
 }
 $('liveConnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
