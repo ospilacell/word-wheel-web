@@ -236,16 +236,16 @@ $('testGiftBtn').onclick=()=>{const rate=Math.max(0,Math.min(100,Number($('giftR
 let wwLocalGiftSimCount=0;
 $('localGiftSimBtn').onclick=()=>{
  const samples=[
-  {name:'Rose',giftId:'demo-rose-001',diamonds:1,combo:1,who:'PENONTON DEMO'},
+  {name:'Rose',giftId:'demo-rose-001',effectId:'demo-effect-rose',diamonds:1,combo:1,who:'PENONTON DEMO'},
   {name:'TikTok',giftId:'demo-tiktok-002',diamonds:1,combo:5,who:'BOBOT DEMO'},
   {name:'Perfume',giftId:'demo-perfume-003',diamonds:20,combo:3,who:'SULTAN DEMO'},
-  {name:'Lion',giftId:'demo-lion-004',diamonds:29999,combo:1,who:'BOS BESAR DEMO'},
+  {name:'Lion',giftId:'demo-lion-004',effectId:'demo-effect-lion',diamonds:29999,combo:1,who:'BOS BESAR DEMO'},
   {name:'Gift misterius (tanpa ID)',diamonds:50,combo:2,who:'PENONTON MISTERIUS'}
  ];
  const sample=samples[wwLocalGiftSimCount%samples.length];wwLocalGiftSimCount++;
  const total=sample.diamonds*sample.combo;
  const detail=sample.who+' mengirim '+sample.name+'! • '+total.toLocaleString('id-ID')+' diamond'+(sample.combo>1?' • COMBO x'+sample.combo:'');
- const simulatedEvent={giftId:sample.giftId,giftName:sample.name,diamondCount:sample.diamonds,repeatCount:sample.combo,repeatEnd:true};
+ const simulatedEvent={giftId:sample.giftId,giftName:sample.name,effectId:sample.effectId||'',diamondCount:sample.diamonds,repeatCount:sample.combo,repeatEnd:true};
  wwFunny('gift');wwSound('gift');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);
  liveEventStats.gifts++;liveEventStats.diamonds+=total;updateLiveStats();
  const idLabel=sample.giftId?'ID '+sample.giftId:'ID tidak tersedia — fallback aktif';
@@ -395,7 +395,7 @@ function wwVisual(kind,detail='',giftDiamonds=0,giftMeta=null){
  const giftTier=giftDiamonds>=1000?3:giftDiamonds>=100?2:1;
  box.className=(kind==='wrong'?'bad':(kind==='win'||kind==='gift'?'party':'good'))+' '+kind+(kind==='gift'?' tier-'+giftTier:'');
  const face=document.getElementById('wwVisualFace');
- face.dataset.mood=kind; face.dataset.tier=String(giftTier); if(kind==='gift'&&giftMeta){const gid=String(giftMeta.giftId??giftMeta.id??'').trim();const gname=String(giftMeta.giftName??giftMeta.name??'Gift').trim();face.dataset.giftId=gid||'unknown';face.dataset.giftName=gname||'Gift';face.dataset.giftKnown=gid?'id':'fallback';face.dataset.giftStyle=/lion|singa/i.test(gname)?'lion':/rose|mawar/i.test(gname)?'rose':/perfume|parfum/i.test(gname)?'perfume':/tiktok/i.test(gname)?'tiktok':'generic';}else{delete face.dataset.giftId;delete face.dataset.giftName;delete face.dataset.giftKnown;delete face.dataset.giftStyle;} face.setAttribute('aria-label','Maskot '+(titles[kind]||'Word Wheel'));
+ face.dataset.mood=kind; face.dataset.tier=String(giftTier); if(kind==='gift'&&giftMeta){const gid=String(giftMeta.giftId??giftMeta.id??'').trim();const gname=String(giftMeta.giftName??giftMeta.name??'Gift').trim();face.dataset.giftId=gid||'unknown';face.dataset.giftName=gname||'Gift';face.dataset.giftKnown=gid?'id':'fallback';face.dataset.giftStyle=/lion|singa/i.test(gname)?'lion':/rose|mawar/i.test(gname)?'rose':/perfume|parfum/i.test(gname)?'perfume':/tiktok/i.test(gname)?'tiktok':'generic';const effectId=String(giftMeta.effectId??giftMeta.giftEffectId??giftMeta.effect_id??'').trim();face.dataset.effectId=effectId||'none';face.dataset.giftCombo=String(giftMeta.repeatCount??giftMeta.combo??1);face.dataset.giftRepeatEnd=String(!!(giftMeta.repeatEnd??giftMeta.repeat_end));}else{delete face.dataset.giftId;delete face.dataset.giftName;delete face.dataset.giftKnown;delete face.dataset.giftStyle;delete face.dataset.effectId;delete face.dataset.giftCombo;delete face.dataset.giftRepeatEnd;} face.setAttribute('aria-label','Maskot '+(titles[kind]||'Word Wheel'));
  face.style.display='inline-block';
  face.style.transformOrigin='50% 85%';
  face.style.willChange='transform';
