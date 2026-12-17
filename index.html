@@ -34,7 +34,7 @@
  <div style="display:flex;gap:6px;margin:5px 0"><button id="testScoreBtn" style="flex:1;padding:8px;background:#276b83;color:white;border:0;border-radius:7px;font-size:10px">TES +100 POIN</button><button id="testGiftBtn" style="flex:1;padding:8px;background:#7653a6;color:white;border:0;border-radius:7px;font-size:10px">TES BONUS GIFT</button><button id="testResetBtn" style="padding:8px;background:#52627d;color:white;border:0;border-radius:7px;font-size:10px">RESET TES</button></div>
  <div id="eventTestLeaderboard" style="max-height:65px;overflow:auto;text-align:left;background:#10213e;border:1px dashed #5d8ca6;border-radius:9px;padding:7px;color:#eaf2ff;font-size:10px">Belum ada hasil tes.</div>
  <p id="testStatus" style="font-size:10px;color:#8df3ed;margin:5px 0">Tes hanya aktif saat EVENT BERJALAN.</p>
-<p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
+<div style="display:flex;gap:7px;margin:9px 0 4px"><button id="wsAuditStart" style="flex:1;padding:9px;background:#276b83;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TES WEBSOCKET</button><button id="wsAuditStop" style="flex:1;padding:9px;background:#52627d;color:white;border:0;border-radius:8px;font-size:10px;font-weight:800">TUTUP TES</button></div><p id="wsAuditStatus" style="font-size:10px;color:#8df3ed;margin:4px 0">Tes WSS belum dijalankan. Tidak memulai TikTok LIVE.</p><p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button>
 <button id="autoNextToggle" style="margin-top:10px;border:1px solid #6b83aa;background:#20385f;color:#fff;border-radius:12px;padding:9px 14px;font-weight:850;font-size:11px">AUTO NEXT: AKTIF</button></div></div>
 <script>
 const levels=[
@@ -90,6 +90,23 @@ $('reveal').onclick=()=>{if(coins<100){$('status').textContent='Koin belum cukup
 render();addEventListener('resize',drawWheel);
 
 let liveSocket=null,liveHeartbeat=null;
+let wsAuditSocket=null;
+$('wsAuditStart').onclick=()=>{
+ if(wsAuditSocket&&wsAuditSocket.readyState===WebSocket.OPEN){$('wsAuditStatus').textContent='Tes WSS sudah aktif; cek /health untuk clients: 1.';return;}
+ const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
+ const token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
+ if(!base.startsWith('https://')||!token){$('wsAuditStatus').textContent='Isi URL HTTPS dan token bridge terlebih dahulu.';return;}
+ try{
+  wsAuditSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
+  $('wsAuditStatus').textContent='Membuka WSS…';
+  wsAuditSocket.onopen=()=>{if(wsAuditSocket&&wsAuditSocket.readyState===WebSocket.OPEN){wsAuditSocket.send('ping');$('wsAuditStatus').textContent='WSS tersambung; menunggu balasan ping-pong…';}};
+  wsAuditSocket.onmessage=e=>{try{const d=JSON.parse(e.data);if(d.type==='pong')$('wsAuditStatus').textContent='LULUS: WSS aktif dan ping-pong OK. Cek /health: clients seharusnya 1.';}catch{}};
+  wsAuditSocket.onerror=()=>{$('wsAuditStatus').textContent='GAGAL: koneksi WSS error. Periksa URL, token, dan hosting.';};
+  wsAuditSocket.onclose=()=>{wsAuditSocket=null;$('wsAuditStatus').textContent='Tes WSS ditutup. clients seharusnya kembali 0.';};
+ }catch(e){wsAuditSocket=null;$('wsAuditStatus').textContent='Gagal membuka WSS: '+e.message;}
+};
+$('wsAuditStop').onclick=()=>{if(wsAuditSocket){const s=wsAuditSocket;wsAuditSocket=null;s.close();$('wsAuditStatus').textContent='Menutup tes WSS…';}else $('wsAuditStatus').textContent='Tidak ada tes WSS yang aktif.';};
+
 const livePanel=$('livePanel'),liveState=$('liveState');
 $('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; loadArenaLeaderboard(); loadArenaTestLeaderboard(); };
 $('liveClose').onclick=()=>livePanel.style.display='none';
