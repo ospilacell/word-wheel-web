@@ -96,7 +96,7 @@ function wwSound(kind){
 
 
 const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Wih, jago juga!','Betul! Otak encer nih!','Ciee, dapat juga!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['Taraaa! Juara roda huruf!','Level beres! Goyang dulu!','Mantap jiwa, pecah telor!'],gift:['Wih, sultan mampir! Makasih hadiahnya!','Aduh, dimanjain nih! Terima kasih!','Gift masuk! Rezeki nomplok!']};
-let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwSpeechCurrentProfile='idle',wwHostEmoteTimer=null,wwGiftBurstTimer=null;
+let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwSpeechCurrentProfile='idle',wwHostEmoteTimer=null,wwGiftBurstTimer=null,wwHostSpeechLast=0;
 function wwSetTalking(on){const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace'),upper=document.getElementById('wwVisualFace'),box=document.getElementById('wwVisualToast');host?.classList.toggle('wwTalking',!!on);face?.classList.toggle('wwTalking',!!on);upper?.classList.toggle('wwTalking',!!on);if(upper)upper.setAttribute('aria-label',on?'Maskot sedang berbicara':'Maskot Word Wheel');if(box){if(on){if(wwVisualTimer){clearTimeout(wwVisualTimer);wwVisualTimer=null;}box.classList.add('show');}else{if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>{if(!wwSpeechBusy)box.classList.remove('show');},900);}}}
 function wwHostGiftBurst(diamonds=0){
  const host=document.getElementById('wwMiniHost');if(!host)return;
@@ -290,28 +290,31 @@ function updateLiveStats(){
 }
 
 
-function wwHostSpeak(kind){
- try{
-  if(!('speechSynthesis' in window))return;
-  const lines={
-   intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng keluarga DudiFamily!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily!'],
-   join:['Selamat datang di DudiFamily! Mampir dulu, santai saja, semoga betah ya!','Hai, ada keluarga baru bergabung! Yuk sapa bersama, selamat datang di DudiFamily!'],
-   follow:['Terima kasih sudah follow dan ikut meramaikan DudiFamily! Senang kamu ada di sini!','Wah, keluarga DudiFamily bertambah! Terima kasih sudah follow, semoga betah main bareng!'],
-   share:['Terima kasih sudah membagikan LIVE ini! Semoga teman-teman yang datang ikut menikmati permainan!','Wah, LIVE kita dibagikan! Terima kasih sudah membantu DudiFamily bertemu teman baru!']
-  };
-  const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
-  wwQueueSpeech(phrase,'host');
- }catch(e){}
-}
-
-function wwHostReact(kind,message){
+function wwHostSpeak(kind,name=''){
+  try{
+   if(!('speechSynthesis' in window))return;
+   const now=Date.now();
+   // Reaksi visual tetap instan; jeda suara mencegah host terus-menerus bicara.
+   if(now-wwHostSpeechLast<4500)return;
+   const guest=String(name||'').replace(/^@/,'').trim().slice(0,24),who=guest||'teman';
+   const lines={
+    intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng keluarga DudiFamily!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily!'],
+    join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng keluarga DudiFamily!','Selamat datang, '+who+'! Roda huruf siap dimainkan!'],
+    follow:['Terima kasih, '+who+', sudah follow! Senang kamu jadi bagian dari DudiFamily!','Wah, '+who+' sudah follow! Terima kasih, sampai ketemu lagi di permainan berikutnya!'],
+    share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu DudiFamily bertemu teman baru. Terima kasih sudah share!']
+   };
+   const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
+   wwHostSpeechLast=now;wwQueueSpeech(phrase,'host');
+  }catch(e){}
+ }
+ function wwHostReact(kind,message,guestName=''){
  const face=document.getElementById('wwMiniHostFace');
  const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!']};
  const item=map[kind];if(!item)return;
  wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
  if(kind==='join'||kind==='follow'||kind==='share'){
-  wwHostSpeak(kind);
+  wwHostSpeak(kind,guestName);
  }
 }
 function receiveLiveComment(msg){
@@ -353,10 +356,10 @@ function receiveLiveComment(msg){
   addLiveEvent('❤️ '+who+' memberi '+count+' like');liveStatus('❤️ Dukungan like: +'+count);wwHostReact('like');return;
  }
  if(msg.type==='join'){
-  liveEventStats.people++;updateLiveStats();addLiveEvent('👋 '+who+' bergabung');liveStatus('👋 Selamat datang, '+who);wwHostReact('join','Halo '+who+', selamat datang di Word Wheel!');return;
+  liveEventStats.people++;updateLiveStats();addLiveEvent('👋 '+who+' bergabung');liveStatus('👋 Selamat datang, '+who);wwHostReact('join','Halo '+who+', selamat datang di Word Wheel!',who);return;
  }
- if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);wwHostReact('follow','Makasih sudah follow, '+who+'!');return;}
- if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);wwHostReact('share','Terima kasih sudah membagikan LIVE, '+who+'!');return;}
+ if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);wwHostReact('follow','Makasih sudah follow, '+who+'!',who);return;}
+ if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);wwHostReact('share','Terima kasih sudah membagikan LIVE, '+who+'!',who);return;}
 }
 $('liveConnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
