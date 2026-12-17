@@ -127,11 +127,11 @@ function wwPlayNextSpeech(){
   const voices=speechSynthesis.getVoices(),idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
   let finished=false;const finish=()=>{if(finished)return;finished=true;wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);};
   utter.onstart=()=>wwSetTalking(true);utter.onend=finish;utter.onerror=finish;speechSynthesis.speak(utter);
- }catch(e){wwSpeechBusy=false;wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
+ }catch(e){wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
 }
 function wwQueueSpeech(text,profile='game'){
  if(!('speechSynthesis' in window)||!text)return;
- if(wwSpeechQueue.some(job=>job.text===text)||(wwSpeechBusy&&wwSpeechCurrentProfile===profile&&wwSpeechQueue.length===0))return;
+ if(wwSpeechQueue.some(job=>job.text===text))return;
  // HOST LIVE and voice-test jobs are protected; game chatter is expendable on mobile.
  const maxQueued=5;
  if(wwSpeechQueue.length>=maxQueued){
