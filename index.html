@@ -361,7 +361,10 @@ function wwVisual(kind,detail=''){
  box.classList.add('show');if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>box.classList.remove('show'),kind==='win'?2600:1700);
  if(kind==='correct'||kind==='win'||kind==='gift'){
   const icons=kind==='gift'?['💎','🎁','✨','🪙']:['⭐','✨','🎉','💫'];
-  for(let i=0;i<(kind==='win'?18:(kind==='gift'?14:9));i++){
+  const burstSize=kind==='win'?18:(kind==='gift'?14:9);
+  const activeConfetti=document.querySelectorAll('.ww-confetti').length;
+  const spawnCount=Math.min(burstSize,Math.max(0,20-activeConfetti));
+  for(let i=0;i<spawnCount;i++){
    const p=document.createElement('span');p.className='ww-confetti';p.textContent=icons[i%icons.length];p.style.left=(4+Math.random()*92)+'vw';p.style.animationDelay=(Math.random()*.35)+'s';document.body.appendChild(p);setTimeout(()=>p.remove(),1900);
   }
  }
