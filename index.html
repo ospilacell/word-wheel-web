@@ -391,10 +391,18 @@ function wwVisual(kind,detail='',giftDiamonds=0){
  const lines={correct:detail||'Otak encer! Lanjutkan!',wrong:detail||'Hurufnya jangan berantem 😆',win:detail||'Papan berhasil ditaklukkan!',gift:detail||'Makasih banyak dukungannya!',test:'Ayo putar roda dan pecahkan kata!'};
  const giftTier=giftDiamonds>=1000?3:giftDiamonds>=100?2:1;
  box.className=(kind==='wrong'?'bad':(kind==='win'||kind==='gift'?'party':'good'))+' '+kind+(kind==='gift'?' tier-'+giftTier:'');
- document.getElementById('wwVisualFace').textContent=faces[kind]||'🎉';
+ const face=document.getElementById('wwVisualFace');
+ face.textContent=faces[kind]||'🎉';
+ face.style.display='inline-block';
+ face.style.transformOrigin='50% 85%';
+ face.style.willChange='transform';
+ face.style.animation='none';
+ void face.offsetWidth;
+ const faceMotion=kind==='gift'?(giftDiamonds>=1000?'wwUpperGift3 .86s cubic-bezier(.2,.8,.2,1) infinite':giftDiamonds>=100?'wwUpperGift2 .72s ease-in-out infinite':'wwUpperGift1 .58s ease-in-out infinite'):(kind==='correct'?'wwFaceCorrect .72s ease-in-out infinite':kind==='wrong'?'wwFaceWrong .48s ease-in-out infinite':kind==='win'?'wwFaceWin 1s ease-in-out infinite':kind==='test'?'wwFaceTest .9s ease-in-out infinite':'wwFaceBounce .62s ease-in-out infinite');
+ face.style.animation=faceMotion;
  document.getElementById('wwVisualTitle').textContent=titles[kind]||'WORD WHEEL!';
  document.getElementById('wwVisualText').textContent=lines[kind]||detail||'Semangat bermain!';
- box.classList.add('show');if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>box.classList.remove('show'),kind==='win'?2600:1700);
+ box.classList.add('show');if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>box.classList.remove('show'),kind==='win'?3000:(kind==='gift'?2800:2000));
  if(kind==='correct'||kind==='win'||kind==='gift'){
   const icons=kind==='gift'?['💎','🎁','✨','🪙']:['⭐','✨','🎉','💫'];
   const burstSize=kind==='win'?18:(kind==='gift'?14:9);
