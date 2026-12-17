@@ -96,7 +96,7 @@ function wwSound(kind){
 
 
 const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Wih, jago juga!','Betul! Otak encer nih!','Ciee, dapat juga!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['Taraaa! Juara roda huruf!','Level beres! Goyang dulu!','Mantap jiwa, pecah telor!'],gift:['Wih, sultan mampir! Makasih hadiahnya!','Aduh, dimanjain nih! Terima kasih!','Gift masuk! Rezeki nomplok!']};
-let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwHostEmoteTimer=null,wwGiftBurstTimer=null;
+let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwSpeechCurrentProfile='idle',wwHostEmoteTimer=null,wwGiftBurstTimer=null;
 function wwSetTalking(on){const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace'),upper=document.getElementById('wwVisualFace'),box=document.getElementById('wwVisualToast');host?.classList.toggle('wwTalking',!!on);face?.classList.toggle('wwTalking',!!on);upper?.classList.toggle('wwTalking',!!on);if(upper)upper.setAttribute('aria-label',on?'Maskot sedang berbicara':'Maskot Word Wheel');if(box){if(on){if(wwVisualTimer){clearTimeout(wwVisualTimer);wwVisualTimer=null;}box.classList.add('show');}else{if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>{if(!wwSpeechBusy)box.classList.remove('show');},900);}}}
 function wwHostGiftBurst(diamonds=0){
  const host=document.getElementById('wwMiniHost');if(!host)return;
@@ -119,27 +119,26 @@ function wwHostEmote(emoji){
 }
 function wwPlayNextSpeech(){
  if(wwSpeechBusy||!wwSpeechQueue.length||!('speechSynthesis' in window))return;
- const job=wwSpeechQueue.shift();wwSpeechBusy=true;
+ const job=wwSpeechQueue.shift();wwSpeechBusy=true;wwSpeechCurrentProfile=job.profile||'game';
  try{
   const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
   const profiles={test:{rate:1.18,pitch:1.48,volume:.72},host:{rate:1.02,pitch:1.08,volume:.9},game:{rate:1.1,pitch:1.2,volume:.78}};
   const profile=profiles[job.profile]||profiles.game;utter.rate=profile.rate;utter.pitch=profile.pitch;utter.volume=profile.volume;
   const voices=speechSynthesis.getVoices(),idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
-  let finished=false;const finish=()=>{if(finished)return;finished=true;wwSpeechBusy=false;wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);};
+  let finished=false;const finish=()=>{if(finished)return;finished=true;wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);};
   utter.onstart=()=>wwSetTalking(true);utter.onend=finish;utter.onerror=finish;speechSynthesis.speak(utter);
  }catch(e){wwSpeechBusy=false;wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
 }
 function wwQueueSpeech(text,profile='game'){
  if(!('speechSynthesis' in window)||!text)return;
- const last=wwSpeechQueue[wwSpeechQueue.length-1];
- if(last&&last.text===text)return;
- // Keep the queue short on mobile; preserve the dedicated voice-test line.
- const maxQueued=3;
+ if(wwSpeechQueue.some(job=>job.text===text)||(wwSpeechBusy&&wwSpeechCurrentProfile===profile&&wwSpeechQueue.length===0))return;
+ // HOST LIVE and voice-test jobs are protected; game chatter is expendable on mobile.
+ const maxQueued=5;
  if(wwSpeechQueue.length>=maxQueued){
   const disposable=wwSpeechQueue.findIndex(job=>job.profile==='game');
   if(disposable>=0)wwSpeechQueue.splice(disposable,1);
   else if(profile==='game')return;
-  else wwSpeechQueue.shift();
+  else if(wwSpeechQueue.length>=maxQueued+2)return;
  }
  wwSpeechQueue.push({text,profile});wwPlayNextSpeech();
 }
