@@ -14,12 +14,12 @@
 @media(max-height:740px){.app{grid-template-rows:auto auto auto minmax(105px,1fr) auto auto 166px auto 0;gap:4px;padding-top:5px;padding-bottom:5px}.board{max-height:34vh}.wheel{width:min(52vw,19vh,190px);height:min(52vw,19vh,190px);min-width:158px;min-height:158px}.bottom{display:none}.hud{min-height:49px;padding:5px 9px}}
 @media(max-width:360px){.app{padding-left:8px;padding-right:8px}.brand{font-size:14px}.hud .level{font-size:15px}.letter{width:46px;height:46px;font-size:21px}.wheel{min-width:156px;min-height:156px}.tool{padding:5px 4px}}
 </style></head><body><main class="app">
-<header class="top"><div class="brand">WORD <span>WHEEL</span> <small style="font-size:9px;color:#9fb1d1">WEB DEMO</small></div><div class="coins">💎 <span id="coins">200</span></div></header>
+<header class="top"><div class="brand">WORD <span>WHEEL</span> <small style="font-size:9px;color:#9fb1d1">WEB DEMO</small></div><button id="liveSettings" style="border:1px solid #55a9b8;background:#183d55;color:#8df3ed;border-radius:18px;padding:5px 9px;font-size:10px;font-weight:900">● LIVE</button><div class="coins">💎 <span id="coins">200</span></div></header>
 <section class="hud"><div><small>PROGRES</small><div style="font-weight:850">⭐ <span id="solved">0</span>/<span id="total">3</span></div></div><div class="level">LEVEL <span id="level">1</span><small id="bonus">BONUS 0</small></div><div class="xp"><span id="xp">0</span> / 120 XP<div class="progress"><i id="xpbar"></i></div></div></section>
 <div class="subline"><span>Temukan semua kata di papan</span><span id="wordcount">0 kata ditemukan</span></div><section class="board-wrap"><div class="board" id="board"></div></section>
 <div class="answer" id="answer"></div><div class="status" id="status">Geser dari satu huruf ke huruf berikutnya</div><section class="wheel-area"><div class="wheel" id="wheel"></div></section>
 <section class="controls"><button class="tool" id="hint">💡 <b>Petunjuk</b><small>−50 💎</small></button><button class="tool" id="shuffle">🔀 <b>Acak</b><small>Gratis</small></button><button class="tool" id="reveal">🔎 <b>Buka kata</b><small>−100 💎</small></button></section><footer class="bottom">Demo rancangan mekanisme Word Wheel. Geser huruf berurutan, lalu lepaskan untuk memeriksa kata.</footer></main>
-<div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button></div></div>
+<div id="livePanel" style="position:fixed;inset:0;background:#061126e8;display:none;align-items:center;justify-content:center;padding:18px;z-index:8"><div style="width:min(100%,360px);background:#1a2d50;border:1px solid #58729b;border-radius:18px;padding:18px;text-align:center"><h2 style="color:#ffd45a;margin:0 0 8px">HUBUNGKAN TIKTOK LIVE</h2><p style="font-size:11px;color:#c3d0e8">Masukkan URL bridge, token dari Render, dan username TikTok.</p><input id="bridgeUrl" placeholder="https://nama-service.onrender.com" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="bridgeToken" type="password" placeholder="Token Bridge" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="tiktokUser" placeholder="Username TikTok (tanpa @)" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><div style="display:flex;gap:7px;margin-top:10px"><button id="liveClose" style="flex:1;padding:10px">TUTUP</button><button id="liveDisconnect" style="flex:1;padding:10px">PUTUSKAN</button><button id="liveConnect" style="flex:1;padding:10px;background:#ffd45a">HUBUNGKAN</button></div><p id="liveState" style="font-size:11px;color:#8df3ed">Belum terhubung.</p></div></div><div class="overlay" id="overlay"><div class="dialog"><h2 id="dialogtitle">Level selesai!</h2><p id="dialogtext">Semua kata berhasil ditemukan.</p><button class="primary" id="next">LANJUT LEVEL</button></div></div>
 <script>
 const levels=[
 {title:'Benda di rumah',difficulty:'Mudah',letters:['T','A','H','U'],rows:5,cols:4,words:[{w:'TAHU',r:2,c:0,d:'h'},{w:'TUA',r:2,c:0,d:'v'},{w:'HUT',r:2,c:2,d:'v'}]},
@@ -54,4 +54,43 @@ $('shuffle').onclick=()=>{current().letters.sort(()=>Math.random()-.5);selected=
 $('hint').onclick=()=>{if(coins<50){$('status').textContent='Koin belum cukup untuk petunjuk.';return}coins-=50;$('coins').textContent=coins;let i=current().words.findIndex((s,n)=>!found.has(n));$('status').textContent=i<0?'Semua kata sudah ditemukan.':'Petunjuk: kata yang belum ditemukan terdiri dari '+current().words[i].w.length+' huruf.'};
 $('reveal').onclick=()=>{if(coins<100){$('status').textContent='Koin belum cukup untuk membuka kata.';return}coins-=100;$('coins').textContent=coins;let i=current().words.findIndex((s,n)=>!found.has(n));if(i>=0){found.add(i);xp+=20;$('status').textContent='Kata dibuka: '+current().words[i].w;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}};
 render();addEventListener('resize',drawWheel);
+
+let liveSocket=null;
+const livePanel=$('livePanel'),liveState=$('liveState');
+$('liveSettings').onclick=()=>{ $('bridgeUrl').value=localStorage.getItem('wwBridgeUrl')||''; $('tiktokUser').value=localStorage.getItem('wwTikTokUser')||''; $('bridgeToken').value=sessionStorage.getItem('wwBridgeToken')||''; livePanel.style.display='flex'; };
+$('liveClose').onclick=()=>livePanel.style.display='none';
+function liveStatus(t){liveState.textContent=t;$('status').textContent=t.slice(0,90);}
+function receiveLiveComment(msg){
+ if(msg.type==='status'){liveStatus('Status LIVE: '+msg.status+(msg.username?' @'+msg.username:''));return;}
+ if(msg.type!=='comment')return;
+ const word=String(msg.comment||'').toUpperCase().replace(/[^A-Z]/g,'');
+ const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
+ if(idx<0)return;
+ found.add(idx);xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
+ liveStatus('🎉 '+(msg.nickname||'Penonton')+' menjawab '+word+' dengan benar!');drawBoard();
+ if(found.size===current().words.length)setTimeout(showWin,450);
+}
+$('liveConnect').onclick=async()=>{
+ const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
+ const token=$('bridgeToken').value.trim(),username=$('tiktokUser').value.trim().replace(/^@/,'');
+ if(!base.startsWith('https://')||!token||!username){liveStatus('Isi URL HTTPS, token, dan username TikTok.');return;}
+ localStorage.setItem('wwBridgeUrl',base);localStorage.setItem('wwTikTokUser',username);sessionStorage.setItem('wwBridgeToken',token);
+ try{
+  if(liveSocket)liveSocket.close();
+  liveSocket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
+  liveSocket.onmessage=e=>{try{receiveLiveComment(JSON.parse(e.data));}catch{}};
+  liveSocket.onopen=async()=>{
+   try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');liveStatus('Permintaan koneksi LIVE dikirim.');}
+   catch(err){liveStatus('Gagal: '+err.message);liveSocket?.close();}
+  };
+  liveSocket.onerror=()=>liveStatus('Koneksi gagal. Periksa URL, token, dan hosting.');
+  liveStatus('Membuka koneksi bridge…');
+ }catch(err){liveStatus('Gagal: '+err.message);}
+};
+$('liveDisconnect').onclick=async()=>{
+ const base=$('bridgeUrl').value.trim().replace(/\/+$/,''),token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
+ try{if(base&&token)await fetch(base+'/disconnect',{method:'POST',headers:{'Authorization':'Bearer '+token}});}catch{}
+ if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
+};
+
 </script></body></html>
