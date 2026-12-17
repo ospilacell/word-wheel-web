@@ -338,7 +338,7 @@ function receiveLiveComment(msg){
   const diamonds=Math.max(0,Number(msg.diamondCount)||0)*Math.max(1,Number(msg.repeatCount)||1);
   wwHostGiftBurst(diamonds);
   const repeatCount=Math.max(1,Number(msg.repeatCount)||1);
-  wwVisual('gift',who+' mengirim '+String(msg.giftName||'Gift')+'! • '+diamonds+' diamond'+(repeatCount>1?' • COMBO x'+repeatCount:''));
+  wwVisual('gift',who+' mengirim '+String(msg.giftName||'Gift')+'! • '+diamonds+' diamond'+(repeatCount>1?' • COMBO x'+repeatCount:''),diamonds);
   liveEventStats.gifts++;liveEventStats.diamonds+=diamonds;updateLiveStats();
   const gift=String(msg.giftName||'Gift');
   const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));
