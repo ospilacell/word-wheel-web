@@ -27,7 +27,7 @@
 
 /* Persistent mini host */
 #wwMiniHost{position:fixed;right:12px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:9997;display:flex;align-items:center;gap:7px;border:1px solid #77d9f2;border-radius:999px;padding:7px 11px 7px 7px;background:linear-gradient(135deg,#142d54f2,#49236af2);color:#fff;box-shadow:0 5px 20px #0008;font:900 11px system-ui;cursor:pointer;touch-action:manipulation}#wwMiniHostFace{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#ffe27a,#ff9c67);font-size:22px}#wwMiniHost:active{transform:scale(.94)}#wwMiniHost small{display:block;color:#a9f4f2;font-size:9px;font-weight:700}
-@keyframes wwHostBounce{0%{transform:scale(.65) rotate(-15deg)}60%{transform:scale(1.25) rotate(12deg)}100%{transform:scale(1) rotate(0)}}#wwMiniHostFace.wwHostBounce{animation:wwHostBounce .48s ease-out}
+@keyframes wwHostBounce{0%{transform:scale(.65) rotate(-15deg)}60%{transform:scale(1.25) rotate(12deg)}100%{transform:scale(1) rotate(0)}}#wwMiniHost.wwHostBounce{animation:wwHostBounce .48s ease-out}
 
 @keyframes wwTalking{0%,100%{transform:translateY(0) scale(1)}25%{transform:translateY(-3px) scale(1.08)}50%{transform:translateY(0) scale(.96)}75%{transform:translateY(-2px) scale(1.05)}}#wwMiniHostFace.wwTalking{animation:wwTalking .34s ease-in-out infinite}#wwMiniHost.wwTalking{box-shadow:0 0 0 3px #66e6d455,0 5px 24px #48d9e888}
 </style></head><body><main class="app">
@@ -93,19 +93,37 @@ function wwSound(kind){
 
 
 const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Wih, jago juga!','Betul! Otak encer nih!','Ciee, dapat juga!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['Taraaa! Juara roda huruf!','Level beres! Goyang dulu!','Mantap jiwa, pecah telor!'],gift:['Wih, sultan mampir! Makasih hadiahnya!','Aduh, dimanjain nih! Terima kasih!','Gift masuk! Rezeki nomplok!']};
-let wwSpeechLast=0;
-
+let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwHostEmoteTimer=null;
 function wwSetTalking(on){const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace');host?.classList.toggle('wwTalking',!!on);face?.classList.toggle('wwTalking',!!on);}
-function wwFunny(kind,force=false){
+function wwHostEmote(emoji){
+ const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace');
+ if(!host||!face)return;
+ face.textContent=emoji;host.classList.remove('wwHostBounce');void host.offsetWidth;host.classList.add('wwHostBounce');
+ if(wwHostEmoteTimer)clearTimeout(wwHostEmoteTimer);
+ wwHostEmoteTimer=setTimeout(()=>{host.classList.remove('wwHostBounce');if(face.textContent===emoji)face.textContent='🤖';},950);
+}
+function wwPlayNextSpeech(){
+ if(wwSpeechBusy||!wwSpeechQueue.length||!('speechSynthesis' in window))return;
+ const job=wwSpeechQueue.shift();wwSpeechBusy=true;
  try{
-  if(!('speechSynthesis' in window)||!wwFunnyLines[kind])return;
-  const now=Date.now();if(!force&&now-wwSpeechLast<1800)return;wwSpeechLast=now;
-  const phrase=wwFunnyLines[kind][Math.floor(Math.random()*wwFunnyLines[kind].length)];
-  const utter=new SpeechSynthesisUtterance(phrase);utter.lang='id-ID';utter.rate=kind==='win'?1.08:1.13;utter.pitch=kind==='gift'?1.35:1.2;utter.volume=.78;
-  const voices=speechSynthesis.getVoices();const idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
-  utter.onstart=()=>wwSetTalking(true);utter.onend=()=>wwSetTalking(false);utter.onerror=()=>wwSetTalking(false);
-  speechSynthesis.cancel();wwSetTalking(false);speechSynthesis.speak(utter);
- }catch(e){}
+  const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
+  const profiles={test:{rate:1.18,pitch:1.48,volume:.72},host:{rate:1.02,pitch:1.08,volume:.9},game:{rate:1.1,pitch:1.2,volume:.78}};
+  const profile=profiles[job.profile]||profiles.game;utter.rate=profile.rate;utter.pitch=profile.pitch;utter.volume=profile.volume;
+  const voices=speechSynthesis.getVoices(),idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
+  let finished=false;const finish=()=>{if(finished)return;finished=true;wwSpeechBusy=false;wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);};
+  utter.onstart=()=>wwSetTalking(true);utter.onend=finish;utter.onerror=finish;speechSynthesis.speak(utter);
+ }catch(e){wwSpeechBusy=false;wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
+}
+function wwQueueSpeech(text,profile='game'){
+ if(!('speechSynthesis' in window)||!text)return;
+ if(wwSpeechQueue.length>=4)wwSpeechQueue.shift();
+ wwSpeechQueue.push({text,profile});wwPlayNextSpeech();
+}
+function wwFunny(kind,force=false){
+ if(!wwFunnyLines[kind])return;
+ const now=Date.now();if(!force&&now-wwSpeechLast<1800)return;wwSpeechLast=now;
+ const phrase=wwFunnyLines[kind][Math.floor(Math.random()*wwFunnyLines[kind].length)];
+ wwQueueSpeech(phrase,kind==='test'?'test':'game');
 }
 
 function render(){let L=current();found.clear();selected=[];revealedHints.clear();$('level').textContent=levelIndex+1;$('solved').textContent=0;$('total').textContent=L.words.length;$('wordcount').textContent='0 kata ditemukan';$('bonus').textContent='BONUS '+bonus;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('coins').textContent=coins;$('status').textContent='Geser dari satu huruf ke huruf berikutnya';drawBoard();drawWheel();drawAnswer()}
@@ -114,7 +132,7 @@ function drawWheel(){let w=$('wheel');w.innerHTML='';let trace=document.createEl
 function updateTrace(){let svg=$('wheel').querySelector('.trace');if(!svg)return;let wr=$('wheel').getBoundingClientRect(),pts=selected.map(i=>{let e=$('wheel').querySelector('.letter[data-index="'+i+'"]');if(!e)return '';let r=e.getBoundingClientRect();return (r.left+r.width/2-wr.left)+','+(r.top+r.height/2-wr.top)}).filter(Boolean);svg.innerHTML=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="#55d9e8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".82"/>':'';}
 function drawAnswer(){$('answer').innerHTML='';selected.forEach(i=>{let e=document.createElement('span');e.textContent=current().letters[i];$('answer').append(e)})}
 function choose(i){if(selected.includes(i))return;wwSound('tap');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
-function finishSelection(){if(!selected.length)return;let word=selected.map(i=>current().letters[i]).join(''),idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));if(idx>=0){wwSound('correct');wwFunny('correct',true);const hostFace=document.getElementById('wwMiniHostFace');if(hostFace){hostFace.textContent='😎';hostFace.classList.remove('wwHostBounce');void hostFace.offsetWidth;hostFace.classList.add('wwHostBounce');}wwVisual('correct',word+' berhasil ditemukan!');found.add(idx);xp+=20;coins+=5;$('status').textContent='Bagus! '+word+' ditemukan 🎉';$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}else {wwSound('wrong');wwFunny('wrong',true);const hostFace=document.getElementById('wwMiniHostFace');if(hostFace){hostFace.textContent='🤪';hostFace.classList.remove('wwHostBounce');void hostFace.offsetWidth;hostFace.classList.add('wwHostBounce');}wwVisual('wrong',current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Coba susunan huruf yang lain!');$('status').textContent=current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Belum cocok. Coba susunan lain.';}selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace()}
+function finishSelection(){if(!selected.length)return;let word=selected.map(i=>current().letters[i]).join(''),idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));if(idx>=0){wwSound('correct');wwFunny('correct',true);wwHostEmote('😎');wwVisual('correct',word+' berhasil ditemukan!');found.add(idx);xp+=20;coins+=5;$('status').textContent='Bagus! '+word+' ditemukan 🎉';$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}else {wwSound('wrong');wwFunny('wrong',true);wwHostEmote('🤪');wwVisual('wrong',current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Coba susunan huruf yang lain!');$('status').textContent=current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Belum cocok. Coba susunan lain.';}selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace()}
 function showWin(){wwSound('win');wwFunny('win',true);wwVisual('win','Semua kata berhasil ditemukan!');clearAutoNext();$('dialogtitle').textContent='LEVEL '+(levelIndex+1)+' SELESAI!';$('dialogtext').textContent='Semua '+current().words.length+' kata berhasil ditemukan.';$('next').textContent=levelIndex===levels.length-1?'ULANGI DEMO':'LEVEL BERIKUTNYA';$('autoNextToggle').textContent='AUTO NEXT: '+(autoNextEnabled?'AKTIF':'NONAKTIF');$('overlay').style.display='flex';if(autoNextEnabled)scheduleAutoNext();}
 function clearAutoNext(){if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}if(autoNextCountdown){clearInterval(autoNextCountdown);autoNextCountdown=null;}}
 function advanceLevel(){clearAutoNext();$('overlay').style.display='none';levelIndex=(levelIndex+1)%levels.length;render();}
@@ -238,11 +256,7 @@ function wwHostSpeak(kind){
    share:['Wah, LIVE kita disebar! Semoga yang datang bukan cuma mantan!','Terima kasih sudah share! Ajak satu kampung sekalian!']
   };
   const list=lines[kind]||lines.intro,phrase=list[Math.floor(Math.random()*list.length)];
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(phrase);u.lang='id-ID';u.rate=1.02;u.pitch=kind==='intro'?1.08:1.2;u.volume=.9;
-  const v=speechSynthesis.getVoices().find(x=>/^id(-|_)/i.test(x.lang));if(v)u.voice=v;
-  u.onstart=()=>wwSetTalking(true);u.onend=()=>wwSetTalking(false);u.onerror=()=>wwSetTalking(false);
-  speechSynthesis.speak(u);
+  wwQueueSpeech(phrase,'host');
  }catch(e){}
 }
 
@@ -250,7 +264,7 @@ function wwHostReact(kind,message){
  const face=document.getElementById('wwMiniHostFace');
  const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!']};
  const item=map[kind];if(!item)return;
- if(face){face.textContent=item[0];face.classList.remove('wwHostBounce');void face.offsetWidth;face.classList.add('wwHostBounce');}
+ wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
  if(kind==='join'||kind==='follow'||kind==='share'){
   wwHostSpeak(kind);
@@ -271,8 +285,9 @@ function receiveLiveComment(msg){
   if(found.size===current().words.length)setTimeout(showWin,450);
   return;
  }
- if(msg.type==='gift'){wwSound('gift');wwFunny('gift');wwVisual('gift',who+' mengirim '+String(msg.giftName||'Gift')+'!');
+ if(msg.type==='gift'){
   if(msg.repeatEnd===false)return;
+  wwSound('gift');wwFunny('gift');wwHostEmote('🎁');wwVisual('gift',who+' mengirim '+String(msg.giftName||'Gift')+'!');
   const diamonds=Math.max(0,Number(msg.diamondCount)||0)*Math.max(1,Number(msg.repeatCount)||1);
   liveEventStats.gifts++;liveEventStats.diamonds+=diamonds;updateLiveStats();
   const gift=String(msg.giftName||'Gift');
