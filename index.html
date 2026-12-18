@@ -184,7 +184,7 @@ function wwQueueSpeech(text,profile='game'){
  const priority=p=>p==='test'?4:p==='host'?3:p==='hype'?2:1;
  const maxQueued=7;
  if(wwSpeechQueue.length>=maxQueued){
-  const disposable=wwSpeechQueue.findIndex(job=>priority(job.profile||'game')===1);
+  const disposable=wwSpeechQueue.findIndex(job=>priority(job.profile||'game')<priority(profile));
   if(disposable>=0)wwSpeechQueue.splice(disposable,1);
   else return false;
  }
@@ -432,7 +432,7 @@ function receiveLiveComment(msg){
   const rate=Math.max(0,Math.min(100,Number($('giftRate').value)||0));
   awardEventPoints(msg,Math.floor(diamonds*rate),'bonus gift');
   addLiveEvent('🎁 '+who+' kirim '+gift+' (+'+diamonds+' diamond bonus)');
-  liveStatus('🎁 Gift dari '+who+': '+gift+' • '+diamonds+' diamond bonus');wwHostReact('gift','Terima kasih atas '+gift+', '+who+'!',who);return;
+  liveStatus('🎁 Gift dari '+who+': '+gift+' • '+diamonds+' diamond bonus');wwFunny('gift');wwHostReact('gift','Terima kasih atas '+gift+', '+who+'!',who);return;
  }
  if(msg.type==='like'){
   const count=Math.max(0,Number(msg.count)||0);liveEventStats.likes+=count;updateLiveStats();
