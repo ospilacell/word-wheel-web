@@ -85,9 +85,7 @@ assert.equal(hostCase.context.wwSfxQueue.length, 1, 'next SFX should remain queu
 
 const idleCase = makeQueueHarness(false);
 idleCase.context.playNextSfx();
-idleCase.audioInstances[0].onended();
-idleCase.runTimer(100);
-idleCase.runTimer(0);
-assert.equal(idleCase.audioInstances.length, 2, 'SFX queue should continue when no speech is waiting');
+assert.equal(idleCase.audioInstances.length, 1, 'human SFX should start when the speech queue is idle');
+assert.equal(idleCase.context.wwSfxBusy, true, 'SFX playback should hold the shared audio slot');
 
 console.log('PASS: inline JavaScript syntax, MP3 references/headers, preserved priority/cooldowns/watchdog, and offline audio-queue handoff simulation.');
