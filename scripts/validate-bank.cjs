@@ -7,6 +7,8 @@ const bank = sandbox.window.WW_QUESTION_BANK;
 if (!bank || bank.schemaVersion !== 1 || !Array.isArray(bank.levels)) throw new Error('Invalid question bank schema');
 if (bank.levels.length !== 200) throw new Error('Expected 200 levels; found ' + bank.levels.length);
 const ids = new Set();
+const globalAnswers = new Map();
+let totalAnswerSlots = 0;
 for (const [index, level] of bank.levels.entries()) {
   const label = 'Level ' + (index + 1);
   if (!level.id || ids.has(level.id)) throw new Error(label + ': missing or duplicate id');
@@ -17,6 +19,7 @@ for (const [index, level] of bank.levels.entries()) {
   if (level.level !== index + 1) throw new Error(label + ': level numbering is not sequential');
   if (!Array.isArray(level.letters) || !level.letters.length || !Array.isArray(level.words) || !level.words.length) throw new Error(label + ': letters/words missing');
   if (!Number.isInteger(level.rows) || !Number.isInteger(level.cols) || level.rows < 1 || level.cols < 1) throw new Error(label + ': invalid board size');
+  if (level.letters.length > 8) throw new Error(label + ': wheel exceeds 8 letters');
   const pool = {};
   for (const ch of level.letters) {
     if (!/^[A-Z]$/.test(ch)) throw new Error(label + ': invalid wheel letter ' + ch);
@@ -24,6 +27,12 @@ for (const [index, level] of bank.levels.entries()) {
   }
   const cells = new Map();
   for (const word of level.words) {
+    totalAnswerSlots++;
+    const normalizedAnswer = word.w.trim().toUpperCase();
+    if (globalAnswers.has(normalizedAnswer)) {
+      throw new Error(label + ': duplicate answer "' + normalizedAnswer + '" also appears in Level ' + globalAnswers.get(normalizedAnswer));
+    }
+    globalAnswers.set(normalizedAnswer, index + 1);
     if (!/^[A-Z]+$/.test(word.w) || !['h','v'].includes(word.d) || !Number.isInteger(word.r) || !Number.isInteger(word.c)) throw new Error(label + ': malformed word');
     if (word.r < 0 || word.c < 0 || word.r + (word.d === 'v' ? word.w.length : 1) > level.rows || word.c + (word.d === 'h' ? word.w.length : 1) > level.cols) throw new Error(label + ': word outside board: ' + word.w);
     const need = {};
@@ -38,4 +47,5 @@ for (const [index, level] of bank.levels.entries()) {
     });
   }
 }
-console.log('Question bank OK: ' + bank.levels.length + ' levels validated.');
+if (totalAnswerSlots > 999) throw new Error('Answer bank exceeds 999 entries: ' + totalAnswerSlots);
+console.log('Question bank OK: ' + bank.levels.length + ' levels and ' + totalAnswerSlots + ' unique answers validated.');
