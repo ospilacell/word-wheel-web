@@ -42,7 +42,7 @@ function makeQueueHarness(withHost) {
   }
   const context = {
     wwSfxBusy: false, wwSpeechBusy: false,
-    wwSpeechQueue: withHost ? [{ profile: 'host', text: 'HOST LIVE' }] : [],
+    wwSpeechQueue: [],
     wwSfxQueue: ['correct', 'wrong'], wwAudioEnabled: true,
     wwPlaySfxNow(kind) { calls.push('synth:' + kind); return 0.1; },
     Audio: FakeAudio,
@@ -72,6 +72,7 @@ function makeQueueHarness(withHost) {
 const hostCase = makeQueueHarness(true);
 hostCase.context.playNextSfx();
 assert.equal(hostCase.context.wwSfxBusy, true, 'human SFX should occupy the shared SFX slot');
+hostCase.context.wwSpeechQueue.push({ profile: 'host', text: 'HOST LIVE' });
 hostCase.context.wwPlayNextSpeech();
 assert.equal(hostCase.context.wwSpeechBusy, false, 'HOST LIVE must wait while human SFX is playing');
 hostCase.audioInstances[0].onended();
