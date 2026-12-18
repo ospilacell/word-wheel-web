@@ -213,7 +213,7 @@ window.WW_QUESTION_BANK = {
       "id": "makanan",
       "level": 7,
       "category": "Makanan",
-      "difficulty": "Sedang",
+      "difficulty": "Mudah",
       "letters": [
         "R",
         "O",
@@ -250,7 +250,7 @@ window.WW_QUESTION_BANK = {
       "id": "benda-sekitar",
       "level": 8,
       "category": "Benda sekitar",
-      "difficulty": "Sedang",
+      "difficulty": "Mudah",
       "letters": [
         "M",
         "E",
@@ -288,7 +288,7 @@ window.WW_QUESTION_BANK = {
       "id": "sekolah",
       "level": 9,
       "category": "Sekolah",
-      "difficulty": "Sedang",
+      "difficulty": "Mudah",
       "letters": [
         "P",
         "E",
@@ -325,7 +325,7 @@ window.WW_QUESTION_BANK = {
       "id": "sehari-hari",
       "level": 10,
       "category": "Kata sehari-hari",
-      "difficulty": "Sedang",
+      "difficulty": "Mudah",
       "letters": [
         "K",
         "E",
@@ -365,6 +365,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Mudah",
       "letters": [
         "A",
+        "A",
         "Y",
         "M",
         "I",
@@ -402,6 +403,7 @@ window.WW_QUESTION_BANK = {
       "category": "Hewan",
       "difficulty": "Mudah",
       "letters": [
+        "A",
         "A",
         "Y",
         "M",
@@ -442,6 +444,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Mudah",
       "letters": [
         "A",
+        "A",
         "Y",
         "M",
         "I",
@@ -479,6 +482,7 @@ window.WW_QUESTION_BANK = {
       "category": "Hewan",
       "difficulty": "Mudah",
       "letters": [
+        "A",
         "A",
         "Y",
         "M",
@@ -519,6 +523,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Mudah",
       "letters": [
         "A",
+        "A",
         "Y",
         "M",
         "S",
@@ -557,6 +562,7 @@ window.WW_QUESTION_BANK = {
       "category": "Hewan",
       "difficulty": "Mudah",
       "letters": [
+        "A",
         "A",
         "Y",
         "M",
@@ -599,6 +605,7 @@ window.WW_QUESTION_BANK = {
         "I",
         "K",
         "A",
+        "A",
         "N",
         "Y",
         "M",
@@ -636,6 +643,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "I",
         "K",
+        "A",
         "A",
         "N",
         "Y",
@@ -675,6 +683,7 @@ window.WW_QUESTION_BANK = {
         "I",
         "K",
         "A",
+        "A",
         "N",
         "Y",
         "M",
@@ -712,6 +721,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "I",
         "K",
+        "A",
         "A",
         "N",
         "Y",
@@ -902,6 +912,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "S",
         "A",
+        "A",
         "P",
         "I",
         "Y",
@@ -939,6 +950,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Mudah",
       "letters": [
         "S",
+        "A",
         "A",
         "P",
         "I",
@@ -978,6 +990,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "S",
         "A",
+        "A",
         "P",
         "I",
         "Y",
@@ -1015,6 +1028,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Mudah",
       "letters": [
         "S",
+        "A",
         "A",
         "P",
         "I",
@@ -1208,6 +1222,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "Y",
         "M",
         "I",
@@ -1245,6 +1260,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "Y",
         "M",
@@ -1284,6 +1300,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "Y",
         "M",
         "L",
@@ -1321,6 +1338,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "Y",
         "M",
@@ -1360,6 +1378,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "Y",
         "M",
         "I",
@@ -1397,6 +1416,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "Y",
         "M",
@@ -1436,6 +1456,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "Y",
         "M",
         "L",
@@ -1473,6 +1494,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "Y",
         "M",
@@ -1891,12 +1913,14 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "S",
         "P",
         "I",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -1929,12 +1953,14 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "S",
         "P",
         "I",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2044,6 +2070,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "E",
         "R",
         "G",
@@ -2122,6 +2149,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "E",
         "R",
         "B"
@@ -2158,6 +2186,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "E",
         "R",
@@ -2233,6 +2262,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "E",
         "R",
         "M",
@@ -2269,11 +2299,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "E",
         "R",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2347,6 +2379,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "L",
         "R",
@@ -2426,6 +2459,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "L",
         "R",
         "B"
@@ -2462,6 +2496,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "L",
         "R",
@@ -2500,6 +2535,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "L",
         "R",
         "M",
@@ -2536,11 +2572,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "L",
         "R",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2573,11 +2611,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "L",
         "R",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2652,6 +2692,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "L",
         "R",
         "B"
@@ -2723,11 +2764,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "L",
         "R",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2760,11 +2803,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "L",
         "R",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2799,6 +2844,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "T",
         "I",
@@ -2837,6 +2883,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "T",
         "I",
@@ -2911,12 +2958,14 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "T",
         "I",
         "S",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -2951,6 +3000,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "G",
         "J",
@@ -2990,6 +3040,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "G",
         "J",
         "H",
@@ -3026,12 +3077,15 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
+        "A",
         "A",
         "G",
         "J",
         "H",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3064,12 +3118,15 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
+        "A",
         "A",
         "G",
         "J",
         "H",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3104,6 +3161,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "E",
         "L",
@@ -3141,6 +3199,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
@@ -3148,6 +3207,7 @@ window.WW_QUESTION_BANK = {
         "L",
         "N",
         "G",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3180,6 +3240,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
@@ -3187,6 +3248,7 @@ window.WW_QUESTION_BANK = {
         "L",
         "N",
         "G",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3221,6 +3283,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "B",
         "R",
@@ -3259,6 +3322,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "B",
         "M",
         "C",
@@ -3294,10 +3358,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
+        "A",
         "B",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3333,6 +3400,7 @@ window.WW_QUESTION_BANK = {
         "U",
         "D",
         "A",
+        "A",
         "B",
         "R",
         "S"
@@ -3367,10 +3435,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
+        "A",
         "B",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3403,10 +3474,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
+        "A",
         "B",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3441,6 +3515,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "D",
+        "A",
         "A",
         "R",
         "S",
@@ -3478,11 +3553,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "R",
         "S",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3515,11 +3592,13 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
         "A",
         "R",
         "S",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3552,12 +3631,15 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
+        "A",
         "A",
         "M",
         "C",
         "N",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3590,12 +3672,15 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sedang",
       "letters": [
         "K",
+        "K",
         "U",
         "D",
+        "A",
         "A",
         "M",
         "C",
         "N",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -3630,6 +3715,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "E",
         "R",
+        "A",
         "A",
         "Y",
         "M",
@@ -3669,6 +3755,7 @@ window.WW_QUESTION_BANK = {
         "E",
         "R",
         "A",
+        "A",
         "Y",
         "M",
         "U",
@@ -3705,10 +3792,13 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "K",
         "E",
+        "E",
         "R",
+        "A",
         "A",
         "Y",
         "M",
+        "B",
         "B"
       ],
       "rows": 8,
@@ -3743,6 +3833,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "E",
         "R",
+        "A",
         "A",
         "Y",
         "M",
@@ -4167,10 +4258,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "A",
         "N",
+        "O",
         "O",
         "D"
       ],
@@ -4479,6 +4572,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "A",
         "N",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -4705,10 +4799,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "A",
         "P",
+        "O",
         "O",
         "D"
       ],
@@ -4748,6 +4844,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "A",
         "P",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -4940,6 +5037,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "D",
         "A",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5090,10 +5188,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "D",
         "A",
+        "O",
         "O"
       ],
       "rows": 8,
@@ -5132,6 +5232,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "D",
         "A",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5325,6 +5426,7 @@ window.WW_QUESTION_BANK = {
         "E",
         "R",
         "A",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5402,6 +5504,7 @@ window.WW_QUESTION_BANK = {
         "L",
         "A",
         "R",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5438,6 +5541,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "S",
+        "C",
         "C",
         "N",
         "G",
@@ -5477,6 +5581,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "S",
+        "C",
         "C",
         "N",
         "G",
@@ -5553,10 +5658,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "E",
         "M",
+        "O",
         "O",
         "D"
       ],
@@ -5597,6 +5704,7 @@ window.WW_QUESTION_BANK = {
         "E",
         "M",
         "C",
+        "C",
         "A"
       ],
       "rows": 8,
@@ -5631,10 +5739,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "R",
         "A",
+        "O",
         "O",
         "D"
       ],
@@ -5674,6 +5784,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "R",
         "A",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5708,10 +5819,12 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "R",
         "A",
+        "O",
         "O",
         "D"
       ],
@@ -5751,6 +5864,7 @@ window.WW_QUESTION_BANK = {
         "S",
         "R",
         "A",
+        "C",
         "C"
       ],
       "rows": 8,
@@ -5785,10 +5899,13 @@ window.WW_QUESTION_BANK = {
         "T",
         "I",
         "K",
+        "K",
         "U",
         "S",
         "O",
+        "O",
         "D",
+        "C",
         "C",
         "A"
       ],
@@ -5822,6 +5939,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -5862,6 +5980,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -5900,6 +6019,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -5940,6 +6060,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -5978,6 +6099,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6018,6 +6140,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6055,6 +6178,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6095,6 +6219,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6133,6 +6258,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6173,6 +6299,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6211,6 +6338,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6251,6 +6379,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6288,6 +6417,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6328,6 +6458,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6366,6 +6497,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6406,6 +6538,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6444,6 +6577,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6484,6 +6618,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6521,6 +6656,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6561,6 +6697,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6599,6 +6736,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6639,6 +6777,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6677,6 +6816,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6717,6 +6857,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "Y",
@@ -6754,6 +6895,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6794,6 +6936,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "I",
@@ -6832,6 +6975,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6872,6 +7016,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "I",
@@ -6910,6 +7055,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -6950,6 +7096,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "I",
@@ -6988,6 +7135,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -7028,6 +7176,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "I",
@@ -7066,6 +7215,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -7106,6 +7256,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "I",
@@ -7144,6 +7295,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -7184,6 +7336,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "U",
@@ -7223,6 +7376,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "G",
         "A",
+        "A",
         "J",
         "H",
         "E",
@@ -7261,6 +7415,7 @@ window.WW_QUESTION_BANK = {
       "difficulty": "Sulit",
       "letters": [
         "G",
+        "A",
         "A",
         "J",
         "H",
@@ -7422,6 +7577,7 @@ window.WW_QUESTION_BANK = {
         "N",
         "G",
         "A",
+        "A",
         "J",
         "H"
       ],
@@ -7500,6 +7656,7 @@ window.WW_QUESTION_BANK = {
         "N",
         "G",
         "A",
+        "A",
         "M"
       ],
       "rows": 8,
@@ -7533,6 +7690,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "K",
         "U",
+        "C",
         "C",
         "I",
         "N",
@@ -7571,6 +7729,7 @@ window.WW_QUESTION_BANK = {
         "K",
         "U",
         "C",
+        "C",
         "I",
         "N",
         "G",
@@ -7607,6 +7766,7 @@ window.WW_QUESTION_BANK = {
       "letters": [
         "K",
         "U",
+        "C",
         "C",
         "I",
         "N",
