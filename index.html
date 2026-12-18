@@ -85,16 +85,17 @@ function wwPlaySfxNow(kind){
  wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});
  // Jawaban benar/salah memakai satu bunyi bel pendek: nada tinggi untuk benar, rendah untuk salah.
  if(kind==='correct'||kind==='wrong'){
-  const start=wwAudio.currentTime,frequency=kind==='correct'?880:440,duration=kind==='correct'?.19:.21;
-  [[1,.042],[2.01,.012],[3.02,.004]].forEach(([partial,volume])=>{
+  // Nada bel dibuat lebih kuat agar tetap terdengar di speaker ponsel.
+  const start=wwAudio.currentTime,frequency=kind==='correct'?880:440,duration=kind==='correct'?.28:.30;
+  [[1,.16],[2.01,.052],[3.02,.018]].forEach(([partial,volume])=>{
    const osc=wwAudio.createOscillator(),gain=wwAudio.createGain();
    osc.type='sine';osc.frequency.setValueAtTime(frequency*partial,start);
    gain.gain.setValueAtTime(.0001,start);
-   gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+   gain.gain.exponentialRampToValueAtTime(volume,start+.012);
    gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-   osc.connect(gain);gain.connect(wwAudio.destination);osc.start(start);osc.stop(start+duration+.02);
+   osc.connect(gain);gain.connect(wwAudio.destination);osc.start(start);osc.stop(start+duration+.025);
   });
-  return duration+.03;
+  return duration+.04;
  }
  const patterns={
   tap:[[520,.045,'sine',0]],hint:[[440,.08,'triangle',0],[660,.09,'sine',.07]],
