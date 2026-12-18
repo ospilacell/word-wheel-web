@@ -131,8 +131,7 @@ function wwSound(kind){
 }
 
 
-const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Horeee! Jawaban benar!','YEAH! Mantap sekali!','WOOO! Tepat sasaran!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['LEVEL CLEAR! HORE!','WOOO! Kita juara!','YEAH! Level berhasil ditaklukkan!'],gift:['WOOO! Terima kasih atas gift-nya!','Wah, luar biasa! Makasih banyak!','YEAH! Rezeki DudiFamily!']};
-let wwHypeVoiceTurn=0;
+const wwFunnyLines={test:['Halo, halo! Mic tes satu dua! Jangan bengong, putar rodanya!','Waduh, yang serius cuma soalnya. Host-nya tetap receh!','Ayo main! Jangan sampai hurufnya lebih pintar dari kita!'],correct:['Hore! Jawaban benar!','Wah, mantap sekali!','Hebat! Tepat sekali!'],wrong:['Waduh, meleset! Coba lagi, bos!','Hampir… tapi belum jadian!','Hehe, hurufnya jangan berantem!'],win:['Selamat! Level berhasil diselesaikan!','Hebat! Kita berhasil menaklukkan level ini!','Mantap! Semua jawaban sudah ditemukan!'],gift:['Wah, terima kasih banyak atas hadiahnya!','Terima kasih, dukunganmu berarti untuk kami!','Wah, rezeki DudiFamily! Terima kasih!']};
 let wwSpeechLast=0,wwSpeechQueue=[],wwSpeechBusy=false,wwSpeechCurrentProfile='idle',wwHostEmoteTimer=null,wwGiftBurstTimer=null,wwHostSpeechLast=0,wwLikeSpeechLast=0,wwLikeLastPhrase='',wwHostSeenGuests=new Set(),wwSpeechWatchdog=null;
 function wwSetTalking(on){const host=document.getElementById('wwMiniHost'),face=document.getElementById('wwMiniHostFace'),upper=document.getElementById('wwVisualFace'),box=document.getElementById('wwVisualToast');host?.classList.toggle('wwTalking',!!on);face?.classList.toggle('wwTalking',!!on);upper?.classList.toggle('wwTalking',!!on);if(upper)upper.setAttribute('aria-label',on?'Maskot sedang berbicara':'Maskot Word Wheel');if(box){if(on){if(wwVisualTimer){clearTimeout(wwVisualTimer);wwVisualTimer=null;}box.classList.add('show');}else{if(wwVisualTimer)clearTimeout(wwVisualTimer);wwVisualTimer=setTimeout(()=>{if(!wwSpeechBusy)box.classList.remove('show');},900);}}}
 function wwHostGiftBurst(diamonds=0){
@@ -160,18 +159,9 @@ function wwPlayNextSpeech(){
  const job=wwSpeechQueue.shift();wwSpeechBusy=true;wwSpeechCurrentProfile=job.profile||'game';
  try{
   const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
-  const profiles={test:{rate:1.18,pitch:1.48,volume:.72},host:{rate:1.02,pitch:1.08,volume:.9},game:{rate:1.1,pitch:1.2,volume:.78},hype:{rate:1.13,pitch:1.12,volume:.94}};
+  const profiles={test:{rate:1.18,pitch:1.48,volume:.72},host:{rate:1.02,pitch:1.08,volume:.9},game:{rate:1.1,pitch:1.2,volume:.78}};
   const profile=profiles[job.profile]||profiles.game;utter.rate=profile.rate;utter.pitch=profile.pitch;utter.volume=profile.volume;
-  const voices=speechSynthesis.getVoices(),idVoices=voices.filter(v=>/^id(-|_)/i.test(v.lang));
-  if(job.profile==='hype'){
-   const female=idVoices.find(v=>/female|woman|wavenet[-_ ]?a|samantha|zira|karen|susan|aria|jenny/i.test(v.name));
-   const male=idVoices.find(v=>/male|man|wavenet[-_ ]?b|david|mark|daniel|guy/i.test(v.name));
-   const turn=++wwHypeVoiceTurn;
-   const chosen=(turn%2===0?(male||female):(female||male))||idVoices[0];
-   if(chosen)utter.voice=chosen;
-   // If Android exposes only one Indonesian voice, alternate pitch to suggest mixed hype voices.
-   if(!female||!male)utter.pitch=turn%2===0?.91:1.34;
-  }else if(idVoices[0])utter.voice=idVoices[0];
+  const voices=speechSynthesis.getVoices(),idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
   let finished=false;const finish=()=>{if(finished)return;finished=true;if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(()=>{wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},0);};
   utter.onstart=()=>wwSetTalking(true);utter.onend=finish;utter.onerror=finish;speechSynthesis.speak(utter);
   wwSpeechWatchdog=setTimeout(()=>{if(finished)return;try{speechSynthesis.cancel();}catch(e){}finish();},25000);
@@ -199,7 +189,7 @@ function wwFunny(kind,force=false){
  if(!wwFunnyLines[kind])return false;
  const now=Date.now();if(!force&&now-wwSpeechLast<1800)return false;
  const phrase=wwFunnyLines[kind][Math.floor(Math.random()*wwFunnyLines[kind].length)];
- const profile=kind==='test'?'test':(['correct','gift','win'].includes(kind)?'hype':'game');
+ const profile=kind==='test'?'test':'game';
  const accepted=wwQueueSpeech(phrase,profile);
  if(accepted)wwSpeechLast=now;
  return accepted;
