@@ -109,11 +109,48 @@ function wwPlaySfxNow(kind){
  }
  return Math.max(...notes.map(n=>n[3]+n[1]))+0.04;
 }
+const wwHumanSfxFiles={
+ correct:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
+ wrong:['./assets/audio/human/crowd-uuh-1.mp3','./assets/audio/human/crowd-uuh-2.mp3'],
+ gift:['./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
+ bonus:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
+ levelComplete:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3']
+};
+let wwHumanSfxPlayer=null,wwHumanSfxTimer=null;
 function wwPlayNextSfx(){
  if(wwSfxBusy||wwSpeechBusy||wwSpeechQueue.length||!wwSfxQueue.length)return;
  const kind=wwSfxQueue.shift();wwSfxBusy=true;
- let duration=.25;
- try{if(wwAudioEnabled)duration=wwPlaySfxNow(kind)||duration;}catch(e){}
+ const clips=wwHumanSfxFiles[kind];
+ if(wwAudioEnabled&&clips&&clips.length){
+  let finished=false,fallbackStarted=false;
+  const player=wwHumanSfxPlayer||(wwHumanSfxPlayer=new Audio());
+  const finish=()=>{
+   if(finished)return;finished=true;
+   if(wwHumanSfxTimer){clearTimeout(wwHumanSfxTimer);wwHumanSfxTimer=null;}
+   player.onended=null;player.onerror=null;
+   wwSfxBusy=false;wwPlayNextSpeech();
+   if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);
+  };
+  const playSynthTail=()=>{
+   if(finished||fallbackStarted)return;fallbackStarted=true;
+   if(wwHumanSfxTimer){clearTimeout(wwHumanSfxTimer);wwHumanSfxTimer=null;}
+   player.onended=null;player.onerror=null;
+   try{player.pause();}catch(e){}
+   let duration=.25;try{duration=wwPlaySfxNow(kind)||duration;}catch(e){}
+   wwHumanSfxTimer=setTimeout(finish,Math.max(100,duration*1000));
+  };
+  try{
+   player.pause();player.onended=null;player.onerror=null;
+   player.preload='auto';player.src=clips[Math.floor(Math.random()*clips.length)];
+   player.volume=kind==='correct'?.78:kind==='wrong'?.68:kind==='gift'?.82:1;
+   player.currentTime=0;player.onended=playSynthTail;player.onerror=playSynthTail;
+   const playResult=player.play();
+   if(playResult&&typeof playResult.catch==='function')playResult.catch(playSynthTail);
+   wwHumanSfxTimer=setTimeout(()=>{if(finished||fallbackStarted)return;playSynthTail();},12000);
+   return;
+  }catch(e){playSynthTail();return;}
+ }
+ let duration=.25;try{if(wwAudioEnabled)duration=wwPlaySfxNow(kind)||duration;}catch(e){}
  setTimeout(()=>{wwSfxBusy=false;wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},Math.max(100,duration*1000));
 }
 function wwSound(kind){
