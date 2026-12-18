@@ -131,7 +131,7 @@ function wwPlayNextSfx(){
    wwSfxBusy=false;wwPlayNextSpeech();
    if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);
   };
-  const fallback=()=>{
+  const playSynthTail=()=>{
    if(finished||fallbackStarted)return;fallbackStarted=true;
    if(wwHumanSfxTimer){clearTimeout(wwHumanSfxTimer);wwHumanSfxTimer=null;}
    player.onended=null;player.onerror=null;
@@ -143,12 +143,12 @@ function wwPlayNextSfx(){
    player.pause();player.onended=null;player.onerror=null;
    player.preload='auto';player.src=clips[Math.floor(Math.random()*clips.length)];
    player.volume=kind==='correct'?.78:kind==='wrong'?.68:kind==='gift'?.82:1;
-   player.currentTime=0;player.onended=finish;player.onerror=fallback;
+   player.currentTime=0;player.onended=playSynthTail;player.onerror=playSynthTail;
    const playResult=player.play();
-   if(playResult&&typeof playResult.catch==='function')playResult.catch(fallback);
-   wwHumanSfxTimer=setTimeout(()=>{if(finished||fallbackStarted)return;fallback();},12000);
+   if(playResult&&typeof playResult.catch==='function')playResult.catch(playSynthTail);
+   wwHumanSfxTimer=setTimeout(()=>{if(finished||fallbackStarted)return;playSynthTail();},12000);
    return;
-  }catch(e){fallback();return;}
+  }catch(e){playSynthTail();return;}
  }
  let duration=.25;try{if(wwAudioEnabled)duration=wwPlaySfxNow(kind)||duration;}catch(e){}
  setTimeout(()=>{wwSfxBusy=false;wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},Math.max(100,duration*1000));
