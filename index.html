@@ -149,10 +149,12 @@ function wwQueueSpeech(text,profile='game'){
  return true;
 }
 function wwFunny(kind,force=false){
- if(!wwFunnyLines[kind])return;
- const now=Date.now();if(!force&&now-wwSpeechLast<1800)return;wwSpeechLast=now;
+ if(!wwFunnyLines[kind])return false;
+ const now=Date.now();if(!force&&now-wwSpeechLast<1800)return false;
  const phrase=wwFunnyLines[kind][Math.floor(Math.random()*wwFunnyLines[kind].length)];
- wwQueueSpeech(phrase,kind==='test'?'test':'game');
+ const accepted=wwQueueSpeech(phrase,kind==='test'?'test':'game');
+ if(accepted)wwSpeechLast=now;
+ return accepted;
 }
 
 function render(){let L=current();found.clear();selected=[];revealedHints.clear();$('level').textContent=levelIndex+1;$('solved').textContent=0;$('total').textContent=L.words.length;$('wordcount').textContent='0 kata ditemukan';$('bonus').textContent='BONUS '+bonus;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('coins').textContent=coins;$('status').textContent='Geser dari satu huruf ke huruf berikutnya';drawBoard();drawWheel();drawAnswer()}
@@ -435,7 +437,7 @@ function wwVisual(kind,detail='',giftDiamonds=0,giftMeta=null){
  }
 }
 const voiceTestBtn=document.getElementById('voiceTest');
-if(voiceTestBtn){voiceTestBtn.addEventListener('click',()=>{wwVisual('test');wwSpeechLast=0;wwFunny('test');$('status').textContent='🎙️ Tes suara host lucu diputar.';});}
+if(voiceTestBtn){voiceTestBtn.addEventListener('click',()=>{wwVisual('test');const accepted=wwFunny('test',true);$('status').textContent=accepted?'🎙️ Tes suara lucu masuk antrean.':'🎙️ Antrean suara sedang penuh. Coba sebentar lagi.';});}
 
 
 const wwMiniHost=document.getElementById('wwMiniHost');
