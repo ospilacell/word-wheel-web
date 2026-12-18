@@ -40,7 +40,8 @@ function makeQueueHarness(withHost) {
     play() { calls.push('human:' + this.src); return Promise.resolve(); }
     pause() {}
   }
-  const context = {
+  let context;
+  context = {
     wwSfxBusy: false, wwSpeechBusy: false,
     wwSpeechQueue: [],
     wwSfxQueue: ['correct', 'wrong'], wwAudioEnabled: true,
@@ -50,10 +51,10 @@ function makeQueueHarness(withHost) {
     clearTimeout(id) { timers.delete(id); },
     wwPlayNextSpeech() {
       calls.push('speech-check');
-      if (this.wwSfxBusy || this.wwSpeechBusy) return;
-      if (this.wwSpeechQueue.length) {
-        this.wwSpeechQueue.shift();
-        this.wwSpeechBusy = true;
+      if (context.wwSfxBusy || context.wwSpeechBusy) return;
+      if (context.wwSpeechQueue.length) {
+        context.wwSpeechQueue.shift();
+        context.wwSpeechBusy = true;
         calls.push('host-start');
       }
     }
