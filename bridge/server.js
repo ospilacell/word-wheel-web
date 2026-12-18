@@ -24,13 +24,19 @@ let chatCount = 0;
 let lastChatAt = null;
 let lastError = "";
 const clients = new Set();
+let liveEventSequence = 0;
+const arenaProcessedEvents = new Set();
 
 function authorized(req) {
   const token = req.get("authorization")?.replace(/^Bearer\s+/i, "") || req.query.token;
   return token === BRIDGE_TOKEN;
 }
 function broadcast(payload) {
-  const data = JSON.stringify(payload);
+  const eventTypes = ["comment","gift","like","join","follow","share"];
+  const outgoing = eventTypes.includes(payload?.type)
+    ? {...payload,eventId:payload.eventId || (Date.now()+"-"+(++liveEventSequence))}
+    : payload;
+  const data = JSON.stringify(outgoing);
   for (const ws of clients) if (ws.readyState === WebSocket.OPEN) ws.send(data);
 }
 app.get("/", (_req,res) => res.json({
@@ -59,7 +65,10 @@ app.post("/event/state", (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const status = String(req.body?.status || "");
   if (!["running","paused","ended"].includes(status)) return res.status(400).json({error:"invalid event status"});
-  if (status === "running" && req.body?.reset === true) arenaScores.clear();
+  if (status === "running" && req.body?.reset === true) {
+    arenaScores.clear();
+    arenaProcessedEvents.clear();
+  }
   arenaEventStatus = status;
   arenaUpdatedAt = new Date().toISOString();
   broadcast({type:"eventState",status:arenaEventStatus,at:Date.now()});
@@ -71,13 +80,22 @@ app.post("/event/score", (req,res) => {
   const uniqueId = String(req.body?.uniqueId || "").trim().toLowerCase().slice(0,40);
   const nickname = String(req.body?.nickname || uniqueId || "Penonton").trim().slice(0,60);
   const points = Math.floor(Number(req.body?.points));
+  const eventId = String(req.body?.eventId || "").trim().slice(0,100);
   if (!uniqueId || !Number.isFinite(points) || points < 1 || points > 100000) return res.status(400).json({error:"invalid score"});
+  if (eventId && arenaProcessedEvents.has(eventId)) {
+    const current = arenaScores.get(uniqueId);
+    return res.json({ok:true,duplicate:true,score:current?.score || 0,updatedAt:arenaUpdatedAt});
+  }
   const current = arenaScores.get(uniqueId) || {nickname,score:0};
   current.nickname = nickname;
   current.score += points;
   arenaScores.set(uniqueId,current);
+  if (eventId) {
+    arenaProcessedEvents.add(eventId);
+    if (arenaProcessedEvents.size > 5000) arenaProcessedEvents.delete(arenaProcessedEvents.values().next().value);
+  }
   arenaUpdatedAt = new Date().toISOString();
-  res.json({ok:true,score:current.score,updatedAt:arenaUpdatedAt});
+  res.json({ok:true,duplicate:false,score:current.score,updatedAt:arenaUpdatedAt});
 });
 
 // Isolated test leaderboard: simulated scores never mix with real LIVE participants.
