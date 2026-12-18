@@ -329,7 +329,16 @@ function wwHostSpeak(kind,name='',returning=false){
   }catch(e){return false;}
  }
  function wwHostReact(kind,message,guestName='',returning=false){
- const item=map[kind];if(!item)return;
+ // Reaksi lokal untuk setiap jenis event; tidak menambah atau mengubah variasi suara HOST LIVE.
+ const reactions={
+  join:['👋','Selamat datang di DudiFamily!'],
+  follow:['⭐','Terima kasih sudah follow!'],
+  share:['🔁','Terima kasih sudah membagikan LIVE!'],
+  comment:['💬','Terima kasih sudah ikut berkomentar!'],
+  gift:['🎁','Terima kasih atas gift-nya!'],
+  like:['❤️','Terima kasih sudah tap-tap layar dan memberi like!']
+ };
+ const item=reactions[kind];if(!item)return;
  // Reaksi LIKE hanya tampil ketika ucapan lolos dari cooldown dan berhasil masuk antrean.
  if(kind==='like'&&!wwHostSpeak(kind,guestName,returning))return;
  wwHostEmote(item[0]);
