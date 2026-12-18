@@ -17,6 +17,7 @@ const BRIDGE_TOKEN = process.env.BRIDGE_TOKEN;
 if (!BRIDGE_TOKEN) throw new Error("Set BRIDGE_TOKEN environment variable");
 
 let live = null;
+let liveGeneration = 0;
 let liveStatus = "disconnected";
 let liveHandle = "";
 let chatCount = 0;
@@ -110,15 +111,21 @@ app.post("/connect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
   if (!/^[A-Za-z0-9._]{2,30}$/.test(uniqueId)) return res.status(400).json({error:"username TikTok tidak valid"});
+  const generation = ++liveGeneration;
+  const previous = live;
+  live = null;
   try {
-    if (live) { try { await live.disconnect(); } catch {} live = null; }
+    if (previous) { try { await previous.disconnect(); } catch {} }
+    if (generation !== liveGeneration) return res.status(409).json({error:"connection_superseded"});
     liveHandle = uniqueId;
     liveStatus = "connecting";
     lastError = "";
     broadcast({type:"status",status:liveStatus,username:liveHandle});
     const conn = new TikTokLiveConnection(uniqueId);
     live = conn;
+    const isCurrent = () => live === conn && generation === liveGeneration;
     conn.on(WebcastEvent.CHAT, data => {
+      if (!isCurrent()) return;
       const comment = String(data.content ?? data.comment ?? data.text ?? "").trim().slice(0,160);
       if (!comment) return;
       chatCount++;
@@ -141,6 +148,7 @@ app.post("/connect", async (req,res) => {
     let likeDelta = 0;
     let likeFlushTimer = null;
     const queueLike = data => {
+      if (!isCurrent()) return;
       const delta = Math.max(0, Number(data?.likeCount ?? data?.count ?? 1) || 0);
       likeDelta += delta;
       if (likeFlushTimer) return;
@@ -148,10 +156,11 @@ app.post("/connect", async (req,res) => {
         const total = likeDelta;
         likeDelta = 0;
         likeFlushTimer = null;
-        if (total > 0) broadcast({type:"like",count:total,totalLikeCount:Number(data?.totalLikeCount)||null,at:Date.now()});
+        if (isCurrent() && total > 0) broadcast({type:"like",count:total,totalLikeCount:Number(data?.totalLikeCount)||null,at:Date.now()});
       },1000);
     };
     conn.on(giftEvent, data => {
+      if (!isCurrent()) return;
       broadcast({
         type:"gift",
         giftId:Number(data?.giftId ?? data?.gift_id)||null,
@@ -164,38 +173,54 @@ app.post("/connect", async (req,res) => {
     });
     conn.on(likeEvent, queueLike);
     conn.on(memberEvent, data => {
+      if (!isCurrent()) return;
       broadcast({type:"join",...eventUser(data),at:Date.now()});
     });
     conn.on(socialEvent, data => {
+      if (!isCurrent()) return;
       const action=String(data?.displayType || data?.label || data?.action || "").toLowerCase();
       if (action.includes("follow")) broadcast({type:"follow",...eventUser(data),at:Date.now()});
       else if (action.includes("share")) broadcast({type:"share",...eventUser(data),at:Date.now()});
     });
     conn.on("error", err => {
+      if (!isCurrent()) return;
       lastError = String(err?.message || err).slice(0,180);
       broadcast({type:"status",status:"error",username:liveHandle,error:lastError});
     });
     conn.on(WebcastEvent.DISCONNECTED, () => {
+      if (!isCurrent()) return;
       liveStatus = "disconnected";
       broadcast({type:"status",status:liveStatus,username:liveHandle});
     });
     const result = await conn.connect();
+    if (!isCurrent()) {
+      try { await conn.disconnect(); } catch {}
+      return res.status(409).json({error:"connection_superseded"});
+    }
     liveStatus = "connected";
     broadcast({type:"status",status:liveStatus,username:liveHandle,roomId:result.roomId});
     res.json({ok:true,status:liveStatus,username:liveHandle});
   } catch (e) {
-    liveStatus = "error";
-    lastError = String(e.message || e).slice(0,180);
-    broadcast({type:"status",status:liveStatus,username:liveHandle,error:String(e.message || e).slice(0,180)});
-    res.status(502).json({error:String(e.message || e).slice(0,180)});
+    const message = String(e.message || e).slice(0,180);
+    if (generation === liveGeneration) {
+      liveStatus = "error";
+      lastError = message;
+      broadcast({type:"status",status:liveStatus,username:liveHandle,error:message});
+    }
+    res.status(502).json({error:message});
   }
 });
 app.post("/disconnect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
-  try { if (live) await live.disconnect(); } catch {}
-  live = null; liveStatus = "disconnected";
-  broadcast({type:"status",status:liveStatus,username:liveHandle});
-  res.json({ok:true,status:liveStatus});
+  const generation = ++liveGeneration;
+  const previous = live;
+  live = null;
+  try { if (previous) await previous.disconnect(); } catch {}
+  if (generation === liveGeneration) {
+    liveStatus = "disconnected";
+    broadcast({type:"status",status:liveStatus,username:liveHandle});
+  }
+  res.json({ok:true,status:generation === liveGeneration ? liveStatus : "superseded"});
 });
 const server = app.listen(PORT, () => console.log("Word Wheel bridge listening on", PORT));
 const wss = new WebSocketServer({noServer:true});
