@@ -3,6 +3,8 @@ on:
   pull_request:
     paths:
       - 'index.html'
+      - 'bank-soal.js'
+      - 'scripts/validate-bank.cjs'
       - 'assets/audio/human/**'
       - 'AUDIO_CREDITS.md'
       - 'scripts/validate-audio.cjs'
@@ -15,5 +17,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate question bank schema and crossword data
+        run: node scripts/validate-bank.cjs
       - name: Validate scripts, audio files, and offline queue handoff
         run: node scripts/validate-audio.cjs
