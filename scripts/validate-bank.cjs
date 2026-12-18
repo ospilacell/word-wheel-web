@@ -19,6 +19,7 @@ for (const [index, level] of bank.levels.entries()) {
   if (level.level !== index + 1) throw new Error(label + ': level numbering is not sequential');
   if (!Array.isArray(level.letters) || !level.letters.length || !Array.isArray(level.words) || !level.words.length) throw new Error(label + ': letters/words missing');
   if (!Number.isInteger(level.rows) || !Number.isInteger(level.cols) || level.rows < 1 || level.cols < 1) throw new Error(label + ': invalid board size');
+  if (level.letters.length > 8) throw new Error(label + ': wheel exceeds 8 letters');
   const pool = {};
   for (const ch of level.letters) {
     if (!/^[A-Z]$/.test(ch)) throw new Error(label + ': invalid wheel letter ' + ch);
