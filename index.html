@@ -306,9 +306,9 @@ function wwHostSpeak(kind,name='',returning=false){
    if(now-wwHostSpeechLast<4500)return;
    const guest=String(name||'').replace(/^@/,'').trim().slice(0,24),who=guest||'teman';
    const lines={
-    intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng komunitas DudiFamily!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily!'],
-    join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng komunitas DudiFamily!','Selamat datang, '+who+'! Roda huruf siap dimainkan!'],
-    returningJoin:['Eh, '+who+' datang lagi! Senang lihat kamu kembali. Yuk lanjut main!','Wah, '+who+' mampir lagi! Kursi pemain selalu tersedia buat kamu.','Halo lagi, '+who+'! Kita lanjut seru-seruan bareng komunitas DudiFamily, ya!'],
+    intro:['Halo, halo! Selamat datang di Word Wheel! Yuk main tebak kata bareng DudiFamily! Dukung LIVE ini dengan tap-tap layar, ya! Anggota D-Fan, jangan lupa absensi pakai love orange lalu kirim Popular untuk bantu naikkan ranking LIVE!','Selamat datang di DudiFamily! Santai, seru-seruan, dan pecahkan kata bersama! Yuk tap-tap layar sebagai dukungan. D-Fan, absensi love orange dan kirim Popular, bantu LIVE kita naik ranking!','Kalau nyaman menikmati permainan di sini, boleh follow agar mudah mampir lagi. Fan Club juga terbuka untuk yang ingin lebih dekat dengan DudiFamily! Yuk tap-tap layar, D-Fan absensi love orange lalu kirim Popular untuk bantu ranking LIVE!'],
+     join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata! Jangan lupa tap-tap layar untuk dukung LIVE, ya!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng DudiFamily! Bantu ramaikan dengan tap-tap layar. D-Fan, absensi love orange dan kirim Popular, yuk!','Selamat datang, '+who+'! Roda huruf siap dimainkan! Dukung dengan tap-tap layar, dan D-Fan jangan lupa love orange serta Popular!'],
+     returningJoin:['Eh, '+who+' datang lagi! Senang lihat kamu kembali. Yuk lanjut main dan tap-tap layar untuk dukung LIVE! D-Fan, absensi love orange lalu kirim Popular, ya!','Wah, '+who+' mampir lagi! Kursi pemain selalu tersedia buat kamu. Jangan lupa tap-tap layar. D-Fan, absensi love orange dan kirim Popular!','Halo lagi, '+who+'! Kita lanjut seru-seruan bareng DudiFamily, ya! Yuk tap-tap layar, D-Fan absensi love orange lalu kirim Popular untuk bantu ranking LIVE!'],
     follow:['Terima kasih, '+who+', sudah follow! Senang kamu jadi bagian dari DudiFamily!','Wah, '+who+' sudah follow! Terima kasih, sampai ketemu lagi di permainan berikutnya!'],
     share:['Terima kasih sudah membagikan LIVE ini, '+who+'! Semoga makin banyak teman ikut seru-seruan!','Wah, '+who+' bantu DudiFamily bertemu teman baru. Terima kasih sudah share!'],
     comment:['Terima kasih komentarnya, '+who+'! Yuk, terus ikut bermain.','Wah, ada suara dari '+who+'! Makasih sudah meramaikan obrolan.','Komentarnya masuk, '+who+'! Jangan malu-malu ikut tebak kata, ya!'],
@@ -320,7 +320,6 @@ function wwHostSpeak(kind,name='',returning=false){
  }
  function wwHostReact(kind,message,guestName='',returning=false){
  const face=document.getElementById('wwMiniHostFace');
- const map={comment:['💬','Ada komentar masuk!'],join:['👋','Halo, selamat datang!'],follow:['🥰','Makasih sudah follow!'],share:['📣','Wah, LIVE dibagikan!'],like:['💖','Terima kasih tap-tap-nya!'],gift:['🎁','Terima kasih atas apresiasinya!']};
  const item=map[kind];if(!item)return;
  wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
