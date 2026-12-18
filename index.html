@@ -83,11 +83,22 @@ let wwSfxBusy=false,wwSfxLastAt={};
 function wwPlaySfxNow(kind){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
  wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});
+ // Jawaban benar/salah memakai satu bunyi bel pendek: nada tinggi untuk benar, rendah untuk salah.
+ if(kind==='correct'||kind==='wrong'){
+  const start=wwAudio.currentTime,frequency=kind==='correct'?880:440,duration=kind==='correct'?.19:.21;
+  [[1,.042],[2.01,.012],[3.02,.004]].forEach(([partial,volume])=>{
+   const osc=wwAudio.createOscillator(),gain=wwAudio.createGain();
+   osc.type='sine';osc.frequency.setValueAtTime(frequency*partial,start);
+   gain.gain.setValueAtTime(.0001,start);
+   gain.gain.exponentialRampToValueAtTime(volume,start+.008);
+   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+   osc.connect(gain);gain.connect(wwAudio.destination);osc.start(start);osc.stop(start+duration+.02);
+  });
+  return duration+.03;
+ }
  const patterns={
   tap:[[520,.045,'sine',0]],hint:[[440,.08,'triangle',0],[660,.09,'sine',.07]],
   shuffle:[[300,.07,'triangle',0],[420,.08,'triangle',.06],[560,.09,'triangle',.12]],
-  correct:[[659,.07,'triangle',0],[784,.08,'sine',.07],[988,.10,'sine',.15]],
-  wrong:[[220,.09,'triangle',0],[165,.12,'sawtooth',.09]],
   wheelStart:[[82,.16,'sawtooth',0],[260,.08,'triangle',.02],[390,.09,'triangle',.09],[560,.1,'sine',.17]],
   wheelTick:[[920,.035,'sine',0]],
   wheelStop:[[110,.2,'sawtooth',0],[740,.11,'sine',.03],[1040,.19,'sine',.13]],
