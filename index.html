@@ -320,7 +320,6 @@ function wwHostSpeak(kind,name='',returning=false){
  }
  function wwHostReact(kind,message,guestName='',returning=false){
  const face=document.getElementById('wwMiniHostFace');
-     join:['Halo '+who+'! Selamat datang di DudiFamily. Yuk ikut seru-seruan tebak kata! Jangan lupa tap-tap layar untuk dukung LIVE, ya!','Hai '+who+'! Senang kamu mampir. Semoga betah main bareng DudiFamily! Bantu ramaikan dengan tap-tap layar. D-Fan, absensi love orange dan kirim Popular, yuk!','Selamat datang, '+who+'! Roda huruf siap dimainkan! Dukung dengan tap-tap layar, dan D-Fan jangan lupa love orange serta Popular!'],
  const item=map[kind];if(!item)return;
  wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
