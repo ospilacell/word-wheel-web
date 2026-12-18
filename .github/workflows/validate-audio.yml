@@ -1,0 +1,19 @@
+name: Validate human audio assets
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'assets/audio/human/**'
+      - 'AUDIO_CREDITS.md'
+      - 'scripts/validate-audio.cjs'
+      - '.github/workflows/validate-audio.yml'
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Validate scripts, audio files, and offline queue handoff
+        run: node scripts/validate-audio.cjs
