@@ -5,20 +5,20 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
-const scripts = [...html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)];
+const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length, 'index.html must contain an inline script');
 for (const [i, match] of scripts.entries()) {
   new vm.Script(match[1], { filename: 'index.html:inline-script-' + i });
 }
 
 const start = html.indexOf('const wwHumanSfxFiles=');
-const end = html.indexOf('\\nfunction wwSound(kind)', start);
+const end = html.indexOf('\nfunction wwSound(kind)', start);
 assert.ok(start >= 0 && end > start, 'human SFX map and shared queue must exist');
 const queueSource = html.slice(start, end);
-const refs = [...queueSource.matchAll(/['"](\\.\\/assets\\/audio\\/human\\/[^'"]+\\.mp3)['"]/g)].map(m => m[1]);
+const refs = [...queueSource.matchAll(/['"](\.\/assets\/audio\/human\/[^'"]+\.mp3)['"]/g)].map(m => m[1]);
 assert.ok(refs.length >= 5, 'expected human MP3 references');
 for (const ref of refs) {
-  const file = path.join(root, ref.replace(/^\\.\\//, ''));
+  const file = path.join(root, ref.replace(/^\.\//, ''));
   assert.ok(fs.existsSync(file), 'missing referenced audio file: ' + ref);
   const bytes = fs.readFileSync(file);
   assert.ok(bytes.length > 1024, 'audio file unexpectedly small: ' + ref);
@@ -27,8 +27,8 @@ for (const ref of refs) {
 
 assert.match(html, /now-wwHostSpeechLast<4500/, 'HOST LIVE cooldown must remain 4.5 seconds');
 assert.match(html, /now-wwSpeechLast<1800/, 'funny voice cooldown must remain 1.8 seconds');
-assert.match(html, /\\},25000\\)/, 'TTS watchdog must remain 25 seconds');
-assert.match(html, /p==='test'\\?4:p==='host'\\?3:p==='hype'\\?2:1/, 'speech priority order must remain unchanged');
+assert.match(html, /},25000\)/, 'TTS watchdog must remain 25 seconds');
+assert.match(html, /p==='test'\?4:p==='host'\?3:p==='hype'\?2:1/, 'speech priority order must remain unchanged');
 
 function makeQueueHarness(withHost) {
   const calls = [];
@@ -59,7 +59,7 @@ function makeQueueHarness(withHost) {
     }
   };
   vm.createContext(context);
-  new vm.Script(queueSource + '\\nthis.playNextSfx = wwPlayNextSfx;').runInContext(context);
+  new vm.Script(queueSource + '\nthis.playNextSfx = wwPlayNextSfx;').runInContext(context);
   function runTimer(ms) {
     const entry = [...timers.entries()].find(([, timer]) => timer.ms === ms);
     assert.ok(entry, 'expected timer with delay ' + ms);
