@@ -5,13 +5,16 @@ const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { timeout: 1000 });
 const bank = sandbox.window.WW_QUESTION_BANK;
 if (!bank || bank.schemaVersion !== 1 || !Array.isArray(bank.levels)) throw new Error('Invalid question bank schema');
-if (bank.levels.length === 0) throw new Error('Question bank is empty');
+if (bank.levels.length !== 200) throw new Error('Expected 200 levels; found ' + bank.levels.length);
 const ids = new Set();
 for (const [index, level] of bank.levels.entries()) {
   const label = 'Level ' + (index + 1);
   if (!level.id || ids.has(level.id)) throw new Error(label + ': missing or duplicate id');
   ids.add(level.id);
   if (!level.category || !level.difficulty) throw new Error(label + ': category/difficulty missing');
+  const expectedDifficulty = level.level <= 50 ? 'Mudah' : level.level <= 100 ? 'Sedang' : 'Sulit';
+  if (level.difficulty !== expectedDifficulty) throw new Error(label + ': expected ' + expectedDifficulty + ', got ' + level.difficulty);
+  if (level.level !== index + 1) throw new Error(label + ': level numbering is not sequential');
   if (!Array.isArray(level.letters) || !level.letters.length || !Array.isArray(level.words) || !level.words.length) throw new Error(label + ': letters/words missing');
   if (!Number.isInteger(level.rows) || !Number.isInteger(level.cols) || level.rows < 1 || level.cols < 1) throw new Error(label + ': invalid board size');
   const pool = {};
