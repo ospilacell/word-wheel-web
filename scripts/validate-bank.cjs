@@ -7,6 +7,7 @@ const bank = sandbox.window.WW_QUESTION_BANK;
 if (!bank || bank.schemaVersion !== 1 || !Array.isArray(bank.levels)) throw new Error('Invalid question bank schema');
 if (bank.levels.length !== 200) throw new Error('Expected 200 levels; found ' + bank.levels.length);
 const ids = new Set();
+const globalAnswers = new Map();
 for (const [index, level] of bank.levels.entries()) {
   const label = 'Level ' + (index + 1);
   if (!level.id || ids.has(level.id)) throw new Error(label + ': missing or duplicate id');
@@ -24,6 +25,11 @@ for (const [index, level] of bank.levels.entries()) {
   }
   const cells = new Map();
   for (const word of level.words) {
+    const normalizedAnswer = word.w.trim().toUpperCase();
+    if (globalAnswers.has(normalizedAnswer)) {
+      throw new Error(label + ': duplicate answer "' + normalizedAnswer + '" also appears in Level ' + globalAnswers.get(normalizedAnswer));
+    }
+    globalAnswers.set(normalizedAnswer, index + 1);
     if (!/^[A-Z]+$/.test(word.w) || !['h','v'].includes(word.d) || !Number.isInteger(word.r) || !Number.isInteger(word.c)) throw new Error(label + ': malformed word');
     if (word.r < 0 || word.c < 0 || word.r + (word.d === 'v' ? word.w.length : 1) > level.rows || word.c + (word.d === 'h' ? word.w.length : 1) > level.cols) throw new Error(label + ': word outside board: ' + word.w);
     const need = {};
