@@ -86,8 +86,8 @@ function wwPlaySfxNow(kind){
  const patterns={
   tap:[[520,.045,'sine',0]],hint:[[440,.08,'triangle',0],[660,.09,'sine',.07]],
   shuffle:[[300,.07,'triangle',0],[420,.08,'triangle',.06],[560,.09,'triangle',.12]],
-  correct:[[92,.22,'sawtooth',0],[523,.09,'triangle',.02],[659,.10,'triangle',.11],[784,.13,'sine',.22],[1047,.22,'sine',.34]],
-  wrong:[[235,.12,'sawtooth',0],[165,.2,'triangle',.11],[82,.18,'sawtooth',.02]],
+  correct:[[659,.07,'triangle',0],[784,.08,'sine',.07],[988,.10,'sine',.15]],
+  wrong:[[220,.09,'triangle',0],[165,.12,'sawtooth',.09]],
   wheelStart:[[82,.16,'sawtooth',0],[260,.08,'triangle',.02],[390,.09,'triangle',.09],[560,.1,'sine',.17]],
   wheelTick:[[920,.035,'sine',0]],
   wheelStop:[[110,.2,'sawtooth',0],[740,.11,'sine',.03],[1040,.19,'sine',.13]],
@@ -110,10 +110,6 @@ function wwPlaySfxNow(kind){
  return Math.max(...notes.map(n=>n[3]+n[1]))+0.04;
 }
 const wwHumanSfxFiles={
- correct:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
- wrong:['./assets/audio/human/crowd-uuh-1.mp3','./assets/audio/human/crowd-uuh-2.mp3'],
- gift:['./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
- bonus:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-3.mp3'],
  levelComplete:['./assets/audio/human/crowd-cheer-1.mp3','./assets/audio/human/crowd-cheer-2.mp3','./assets/audio/human/crowd-cheer-3.mp3']
 };
 let wwHumanSfxPlayer=null,wwHumanSfxTimer=null;
@@ -154,7 +150,7 @@ function wwPlayNextSfx(){
  setTimeout(()=>{wwSfxBusy=false;wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},Math.max(100,duration*1000));
 }
 function wwSound(kind){
- if(!wwAudioEnabled)return;
+ if(!wwAudioEnabled||!['correct','wrong','levelComplete','categoryChange'].includes(kind))return;
  const now=Date.now(),last=wwSfxLastAt[kind]||0;
  if(kind==='wheelTick'&&now-last<65)return;
  if(kind==='tap'&&now-last<55)return;
