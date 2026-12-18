@@ -8,6 +8,7 @@ if (!bank || bank.schemaVersion !== 1 || !Array.isArray(bank.levels)) throw new 
 if (bank.levels.length !== 200) throw new Error('Expected 200 levels; found ' + bank.levels.length);
 const ids = new Set();
 const globalAnswers = new Map();
+let totalAnswerSlots = 0;
 for (const [index, level] of bank.levels.entries()) {
   const label = 'Level ' + (index + 1);
   if (!level.id || ids.has(level.id)) throw new Error(label + ': missing or duplicate id');
@@ -25,6 +26,7 @@ for (const [index, level] of bank.levels.entries()) {
   }
   const cells = new Map();
   for (const word of level.words) {
+    totalAnswerSlots++;
     const normalizedAnswer = word.w.trim().toUpperCase();
     if (globalAnswers.has(normalizedAnswer)) {
       throw new Error(label + ': duplicate answer "' + normalizedAnswer + '" also appears in Level ' + globalAnswers.get(normalizedAnswer));
@@ -44,4 +46,5 @@ for (const [index, level] of bank.levels.entries()) {
     });
   }
 }
-console.log('Question bank OK: ' + bank.levels.length + ' levels validated.');
+if (totalAnswerSlots > 999) throw new Error('Answer bank exceeds 999 entries: ' + totalAnswerSlots);
+console.log('Question bank OK: ' + bank.levels.length + ' levels and ' + totalAnswerSlots + ' unique answers validated.');
