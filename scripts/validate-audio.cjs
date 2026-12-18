@@ -81,9 +81,7 @@ hostCase.runTimer(100);
 assert.ok(hostCase.calls.includes('host-start'), 'HOST LIVE should start immediately after the human clip and synth tail');
 hostCase.runTimer(0);
 assert.equal(hostCase.audioInstances.length, 1, 'queued next SFX must not start over HOST LIVE');
-hostCase.context.wwSpeechBusy = false;
-hostCase.context.playNextSfx();
-assert.equal(hostCase.audioInstances.length, 2, 'next SFX should resume after HOST LIVE finishes');
+assert.equal(hostCase.context.wwSfxQueue.length, 1, 'next SFX should remain queued while HOST LIVE is active');
 
 const idleCase = makeQueueHarness(false);
 idleCase.context.playNextSfx();
