@@ -29,6 +29,8 @@ for (const ref of refs) {
 
 assert.match(html, /kind==='correct'\|\|kind==='wrong'/, 'correct and wrong answers must use the short bell cue');
 assert.match(html, /frequency=kind==='correct'\?880:440/, 'correct/wrong bell pitches must be distinct');
+assert.match(html, /\[\[1,\.16\],\[2\.01,\.052\],\[3\.02,\.018\]\]/, 'answer bell harmonics must be loud enough for mobile speakers');
+assert.match(html, /duration=kind==='correct'\?\.28:\.30/, 'answer bell must have a clearly audible short decay');
 assert.match(html, /now-wwHostSpeechLast<4500/, 'HOST LIVE cooldown must remain 4.5 seconds');
 assert.match(html, /now-wwSpeechLast<1800/, 'funny voice cooldown must remain 1.8 seconds');
 assert.match(html, /},25000\)/, 'TTS watchdog must remain 25 seconds');
