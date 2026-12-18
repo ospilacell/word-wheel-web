@@ -85,17 +85,21 @@ function wwPlaySfxNow(kind){
  wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});
  // Jawaban benar/salah memakai satu bunyi bel pendek: nada tinggi untuk benar, rendah untuk salah.
  if(kind==='correct'||kind==='wrong'){
-  // Nada bel dibuat lebih kuat agar tetap terdengar di speaker ponsel.
-  const start=wwAudio.currentTime,frequency=kind==='correct'?880:440,duration=kind==='correct'?.28:.30;
-  [[1,.16],[2.01,.052],[3.02,.018]].forEach(([partial,volume])=>{
-   const osc=wwAudio.createOscillator(),gain=wwAudio.createGain();
-   osc.type='sine';osc.frequency.setValueAtTime(frequency*partial,start);
-   gain.gain.setValueAtTime(.0001,start);
-   gain.gain.exponentialRampToValueAtTime(volume,start+.012);
-   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-   osc.connect(gain);gain.connect(wwAudio.destination);osc.start(start);osc.stop(start+duration+.025);
-  });
-  return duration+.04;
+  // Bell notification chime: metallic partials with a crisp, short double-ding for correct.
+  const start=wwAudio.currentTime;
+  const strikes=kind==='correct'?[{f:1318.5,t:0},{f:1760,t:.105}]:[{f:659.3,t:0}];
+  const duration=kind==='correct'?.34:.30;
+  for(const strike of strikes){
+   [[1,.19,.30],[2.76,.075,.19],[5.4,.028,.12]].forEach(([partial,volume,decay])=>{
+    const osc=wwAudio.createOscillator(),gain=wwAudio.createGain(),at=start+strike.t;
+    osc.type='sine';osc.frequency.setValueAtTime(strike.f*partial,at);
+    gain.gain.setValueAtTime(.0001,at);
+    gain.gain.exponentialRampToValueAtTime(volume,at+.006);
+    gain.gain.exponentialRampToValueAtTime(.0001,at+decay);
+    osc.connect(gain);gain.connect(wwAudio.destination);osc.start(at);osc.stop(at+decay+.02);
+   });
+  }
+  return duration;
  }
  const patterns={
   tap:[[520,.045,'sine',0]],hint:[[440,.08,'triangle',0],[660,.09,'sine',.07]],
