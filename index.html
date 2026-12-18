@@ -273,10 +273,14 @@ function renderEventBoard(){
 function awardEventPoints(msg,points,reason){
  if(eventStatus!=='running'||points<=0)return;
  const id=String(msg.uniqueId||msg.nickname||'penonton').toLowerCase();
- const p=eventScores.get(id)||{name:String(msg.nickname||id),score:0};
- p.score+=points;eventScores.set(id,p);renderEventBoard();
- addLiveEvent('🏅 '+p.name+' +'+points+' poin ('+reason+')');
- arenaRequest('/event/score','POST',{uniqueId:id,nickname:p.name,points}).then(loadArenaLeaderboard).catch(e=>addLiveEvent('Gagal simpan skor: '+e.message));
+ const name=String(msg.nickname||id);
+ const eventId=String(msg.eventId||'').slice(0,100);
+ arenaRequest('/event/score','POST',{uniqueId:id,nickname:name,points,eventId}).then(data=>{
+  if(data.duplicate){loadArenaLeaderboard();return;}
+  const p=eventScores.get(id)||{name,score:0};
+  p.name=name;p.score=Number(data.score)||p.score+points;eventScores.set(id,p);renderEventBoard();
+  addLiveEvent('🏅 '+p.name+' +'+points+' poin ('+reason+')');
+ }).catch(e=>addLiveEvent('Gagal simpan skor: '+e.message));
 }
 $('eventStart').onclick=async()=>{const reset=eventStatus==='ended';try{await arenaRequest('/event/state','POST',{status:'running',reset});if(reset){eventScores.clear();renderEventBoard();}eventStatus='running';$('eventMode').textContent='● EVENT BERJALAN';$('eventMode').style.color='#70efae';liveStatus('LIVE EVENT dimulai.');}catch(e){liveStatus('Gagal mulai event: '+e.message);}};
 $('eventPause').onclick=async()=>{if(eventStatus!=='running')return;try{await arenaRequest('/event/state','POST',{status:'paused'});eventStatus='paused';$('eventMode').textContent='Ⅱ EVENT DIJEDA';$('eventMode').style.color='#ffd45a';liveStatus('LIVE EVENT dijeda.');}catch(e){liveStatus('Gagal jeda event: '+e.message);}};
