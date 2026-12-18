@@ -78,20 +78,54 @@ let levelIndex=0,found=new Set(),selected=[],pointerDown=false,coins=200,xp=0,bo
 let autoNextEnabled=localStorage.getItem('wwAutoNext')!=='false',autoNextTimer=null,autoNextCountdown=null;
 const $=id=>document.getElementById(id),current=()=>levels[levelIndex];
 let wwAudio=null,wwAudioEnabled=true;
+const wwSfxQueue=[];
+let wwSfxBusy=false,wwSfxLastAt={};
+function wwPlaySfxNow(kind){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+ wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});
+ const patterns={
+  tap:[[520,.045,'sine',0]],hint:[[440,.08,'triangle',0],[660,.09,'sine',.07]],
+  shuffle:[[300,.07,'triangle',0],[420,.08,'triangle',.06],[560,.09,'triangle',.12]],
+  correct:[[660,.10,'sine',0],[880,.12,'sine',.09],[1100,.18,'sine',.19]],
+  wrong:[[235,.12,'sawtooth',0],[165,.2,'triangle',.11]],
+  wheelStart:[[260,.08,'triangle',0],[390,.09,'triangle',.07],[560,.1,'sine',.14]],
+  wheelTick:[[920,.035,'sine',0]],
+  wheelStop:[[740,.11,'sine',0],[1040,.19,'sine',.1]],
+  gift:[[784,.09,'sine',0],[988,.1,'sine',.09],[1318,.22,'sine',.19]],
+  bonus:[[523,.1,'triangle',0],[659,.1,'triangle',.1],[784,.13,'sine',.2],[1047,.27,'sine',.33]],
+  win:[[523,.12,'sine',0],[659,.12,'sine',.12],[784,.14,'sine',.24],[1047,.25,'sine',.39],[1318,.3,'sine',.62]]
+ };
+ const notes=patterns[kind]||patterns.tap,now=wwAudio.currentTime;
+ for(const [frequency,duration,type,delay] of notes){
+  const osc=wwAudio.createOscillator(),gain=wwAudio.createGain(),start=now+delay;
+  osc.type=type;osc.frequency.setValueAtTime(frequency,start);
+  if(kind==='wrong')osc.frequency.exponentialRampToValueAtTime(Math.max(90,frequency*.78),start+duration);
+  gain.gain.setValueAtTime(.0001,start);
+  gain.gain.exponentialRampToValueAtTime(kind==='wheelTick'?.018:.052,start+.012);
+  gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  osc.connect(gain);gain.connect(wwAudio.destination);osc.start(start);osc.stop(start+duration+.025);
+ }
+ return Math.max(...notes.map(n=>n[3]+n[1]))+0.04;
+}
+function wwPlayNextSfx(){
+ if(wwSfxBusy||wwSpeechBusy||wwSpeechQueue.length||!wwSfxQueue.length)return;
+ const kind=wwSfxQueue.shift();wwSfxBusy=true;
+ let duration=.25;
+ try{if(wwAudioEnabled)duration=wwPlaySfxNow(kind)||duration;}catch(e){}
+ setTimeout(()=>{wwSfxBusy=false;wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},Math.max(100,duration*1000));
+}
 function wwSound(kind){
  if(!wwAudioEnabled)return;
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
-  wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume();
-  const now=wwAudio.currentTime;
-  const tones={tap:[520,.055,'sine'],correct:[660,.11,'sine'],hint:[420,.09,'triangle'],shuffle:[300,.12,'triangle'],win:[784,.16,'sine'],gift:[988,.12,'sine'],wrong:[180,.09,'sawtooth']};
-  const cfg=tones[kind]||tones.tap,osc=wwAudio.createOscillator(),gain=wwAudio.createGain();
-  osc.type=cfg[2];osc.frequency.setValueAtTime(cfg[0],now);
-  if(kind==='correct'||kind==='win'||kind==='gift')osc.frequency.exponentialRampToValueAtTime(cfg[0]*1.45,now+cfg[1]);
-  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(wwSpeechBusy?.035:.075,now+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+cfg[1]);
-  osc.connect(gain);gain.connect(wwAudio.destination);osc.start(now);osc.stop(now+cfg[1]+.02);
-  if(kind==='win'||kind==='gift'){const o=wwAudio.createOscillator(),g=wwAudio.createGain();o.type='sine';o.frequency.value=cfg[0]*1.5;g.gain.setValueAtTime(.0001,now+.12);g.gain.exponentialRampToValueAtTime(wwSpeechBusy?.012:.045,now+.14);g.gain.exponentialRampToValueAtTime(.0001,now+.32);o.connect(g);g.connect(wwAudio.destination);o.start(now+.12);o.stop(now+.34);}
- }catch(e){}
+ const now=Date.now(),last=wwSfxLastAt[kind]||0;
+ if(kind==='wheelTick'&&now-last<65)return;
+ if(kind==='tap'&&now-last<55)return;
+ wwSfxLastAt[kind]=now;
+ if(wwSfxQueue.length>=6){
+  if(kind==='wheelTick'||kind==='tap')return;
+  wwSfxQueue.shift();
+ }
+ if((kind==='wheelTick'||kind==='tap')&&wwSfxQueue.includes(kind))return;
+ wwSfxQueue.push(kind);wwPlayNextSfx();
 }
 
 
@@ -118,14 +152,15 @@ function wwHostEmote(emoji){
  },950);
 }
 function wwPlayNextSpeech(){
- if(wwSpeechBusy||!wwSpeechQueue.length||!('speechSynthesis' in window))return;
+ if(wwSpeechBusy||wwSfxBusy)return;
+ if(!wwSpeechQueue.length||!('speechSynthesis' in window)){wwPlayNextSfx();return;}
  const job=wwSpeechQueue.shift();wwSpeechBusy=true;wwSpeechCurrentProfile=job.profile||'game';
  try{
   const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
   const profiles={test:{rate:1.18,pitch:1.48,volume:.72},host:{rate:1.02,pitch:1.08,volume:.9},game:{rate:1.1,pitch:1.2,volume:.78}};
   const profile=profiles[job.profile]||profiles.game;utter.rate=profile.rate;utter.pitch=profile.pitch;utter.volume=profile.volume;
   const voices=speechSynthesis.getVoices(),idVoice=voices.find(v=>/^id(-|_)/i.test(v.lang));if(idVoice)utter.voice=idVoice;
-  let finished=false;const finish=()=>{if(finished)return;finished=true;if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);};
+  let finished=false;const finish=()=>{if(finished)return;finished=true;if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(()=>{wwPlayNextSpeech();if(!wwSpeechQueue.length)setTimeout(wwPlayNextSfx,0);},0);};
   utter.onstart=()=>wwSetTalking(true);utter.onend=finish;utter.onerror=finish;speechSynthesis.speak(utter);
   wwSpeechWatchdog=setTimeout(()=>{if(finished)return;try{speechSynthesis.cancel();}catch(e){}finish();},25000);
  }catch(e){if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
@@ -162,7 +197,7 @@ function drawBoard(){let L=current(),cells={};L.words.forEach(s=>[...s.w].forEac
 function drawWheel(){let w=$('wheel');w.innerHTML='';let trace=document.createElementNS('http://www.w3.org/2000/svg','svg');trace.setAttribute('class','trace');trace.setAttribute('viewBox','0 0 '+w.clientWidth+' '+w.clientHeight);w.append(trace);let a=current().letters,n=a.length,cx=w.clientWidth/2,cy=w.clientHeight/2,rad=w.clientWidth*.345;a.forEach((ch,i)=>{let t=(-90+i*360/n)*Math.PI/180,e=document.createElement('div');e.className='letter';e.textContent=ch;e.dataset.index=i;e.style.left=(cx+rad*Math.cos(t))+'px';e.style.top=(cy+rad*Math.sin(t))+'px';w.append(e)})}
 function updateTrace(){let svg=$('wheel').querySelector('.trace');if(!svg)return;let wr=$('wheel').getBoundingClientRect(),pts=selected.map(i=>{let e=$('wheel').querySelector('.letter[data-index="'+i+'"]');if(!e)return '';let r=e.getBoundingClientRect();return (r.left+r.width/2-wr.left)+','+(r.top+r.height/2-wr.top)}).filter(Boolean);svg.innerHTML=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="#55d9e8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".82"/>':'';}
 function drawAnswer(){$('answer').innerHTML='';selected.forEach(i=>{let e=document.createElement('span');e.textContent=current().letters[i];$('answer').append(e)})}
-function choose(i){if(selected.includes(i))return;wwSound('tap');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
+function choose(i){if(selected.includes(i))return;wwSound('wheelTick');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
 function finishSelection(){if(!selected.length)return;let word=selected.map(i=>current().letters[i]).join(''),idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));if(idx>=0){wwFunny('correct',true);wwSound('correct');wwHostEmote('😎');wwVisual('correct',word+' berhasil ditemukan!');found.add(idx);xp+=20;coins+=5;$('status').textContent='Bagus! '+word+' ditemukan 🎉';$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}else {wwFunny('wrong',true);wwSound('wrong');wwHostEmote('🤪');wwVisual('wrong',current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Coba susunan huruf yang lain!');$('status').textContent=current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Belum cocok. Coba susunan lain.';}selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace()}
 function showWin(){wwFunny('win',true);wwSound('win');wwVisual('win','Semua kata berhasil ditemukan!');clearAutoNext();$('dialogtitle').textContent='LEVEL '+(levelIndex+1)+' SELESAI!';$('dialogtext').textContent='Semua '+current().words.length+' kata berhasil ditemukan.';$('next').textContent=levelIndex===levels.length-1?'ULANGI DEMO':'LEVEL BERIKUTNYA';$('autoNextToggle').textContent='AUTO NEXT: '+(autoNextEnabled?'AKTIF':'NONAKTIF');$('overlay').style.display='flex';if(autoNextEnabled)scheduleAutoNext();}
 function clearAutoNext(){if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}if(autoNextCountdown){clearInterval(autoNextCountdown);autoNextCountdown=null;}}
@@ -183,9 +218,9 @@ $('autoNextToggle').onclick=()=>{
  if(autoNextEnabled&&$('overlay').style.display==='flex')scheduleAutoNext();
  else {clearAutoNext();$('next').textContent='LANJUT LEVEL';}
 };
-$('wheel').addEventListener('pointerdown',e=>{let x=e.target.closest('.letter');if(!x)return;e.preventDefault();pointerDown=true;$('wheel').setPointerCapture(e.pointerId);choose(+x.dataset.index)});
+$('wheel').addEventListener('pointerdown',e=>{let x=e.target.closest('.letter');if(!x)return;e.preventDefault();pointerDown=true;wwSound('wheelStart');$('wheel').setPointerCapture(e.pointerId);choose(+x.dataset.index)});
 $('wheel').addEventListener('pointermove',e=>{if(!pointerDown)return;let x=document.elementFromPoint(e.clientX,e.clientY)?.closest('.letter');if(x&&$('wheel').contains(x))choose(+x.dataset.index)});
-$('wheel').addEventListener('pointerup',()=>{if(pointerDown){pointerDown=false;finishSelection()}});$('wheel').addEventListener('pointercancel',()=>{pointerDown=false;selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace();$('status').textContent='Geseran dibatalkan.'});
+$('wheel').addEventListener('pointerup',()=>{if(pointerDown){pointerDown=false;wwSound('wheelStop');finishSelection()}});$('wheel').addEventListener('pointercancel',()=>{if(pointerDown)wwSound('wheelStop');pointerDown=false;selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace();$('status').textContent='Geseran dibatalkan.'});
 $('shuffle').onclick=()=>{wwSound('shuffle');current().letters.sort(()=>Math.random()-.5);selected=[];drawWheel();drawAnswer();$('status').textContent='Huruf diacak.'};
 $('hint').onclick=()=>{wwSound('hint');if(coins<50){$('status').textContent='Koin belum cukup untuk petunjuk.';return}let i=current().words.findIndex((s,n)=>!found.has(n));if(i<0){$('status').textContent='Semua kata sudah ditemukan.';return}coins-=50;$('coins').textContent=coins;const answer=current().words[i].w;const letter=answer[Math.floor(Math.random()*answer.length)];$('status').textContent='💡 Petunjuk: salah satu huruf jawabannya adalah '+letter+'.';};
 $('reveal').onclick=()=>{wwSound('hint');if(coins<100){$('status').textContent='Koin belum cukup untuk bantuan huruf.';return}let i=current().words.findIndex((s,n)=>!found.has(n));if(i<0){$('status').textContent='Semua kata sudah ditemukan.';return}const word=current().words[i];const choices=[...word.w].map((ch,j)=>({ch,r:word.r+(word.d==='v'?j:0),c:word.c+(word.d==='h'?j:0)})).filter(x=>{const key=x.r+','+x.c;return !revealedHints.has(key)&&!current().words.some((s,n)=>found.has(n)&&[...s.w].some((ch,j)=>x.r===s.r+(s.d==='v'?j:0)&&x.c===s.c+(s.d==='h'?j:0)))});if(!choices.length){$('status').textContent='Huruf bantuan untuk kata ini sudah terbuka.';return}const pick=choices[Math.floor(Math.random()*choices.length)],key=pick.r+','+pick.c;coins-=100;$('coins').textContent=coins;revealedHints.set(key,pick.ch);drawBoard();$('status').textContent='🔎 Bantuan 1 huruf: '+pick.ch+'. Kata belum otomatis terbuka.';};
