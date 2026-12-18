@@ -16,7 +16,9 @@ const end = html.indexOf('\nfunction wwSound(kind)', start);
 assert.ok(start >= 0 && end > start, 'human SFX map and shared queue must exist');
 const queueSource = html.slice(start, end);
 const refs = [...queueSource.matchAll(/['"](\.\/assets\/audio\/human\/[^'"]+\.mp3)['"]/g)].map(m => m[1]);
-assert.ok(refs.length >= 5, 'expected human MP3 references');
+assert.ok(refs.length >= 3, 'expected level-completion human MP3 references');
+assert.match(queueSource, /levelComplete:\s*\[/, 'human crowd clips must be reserved for level completion');
+assert.doesNotMatch(queueSource, /(?:correct|wrong|gift|bonus):\s*\[/, 'answer, gift, and bonus events must not use human crowd clips');
 for (const ref of refs) {
   const file = path.join(root, ref.replace(/^\.\//, ''));
   assert.ok(fs.existsSync(file), 'missing referenced audio file: ' + ref);
@@ -44,7 +46,7 @@ function makeQueueHarness(withHost) {
   context = {
     wwSfxBusy: false, wwSpeechBusy: false,
     wwSpeechQueue: [],
-    wwSfxQueue: ['correct', 'wrong'], wwAudioEnabled: true,
+    wwSfxQueue: ['levelComplete'], wwAudioEnabled: true,
     wwPlaySfxNow(kind) { calls.push('synth:' + kind); return 0.1; },
     Audio: FakeAudio,
     setTimeout(fn, ms) { const id = nextTimer++; timers.set(id, { fn, ms }); return id; },
@@ -81,11 +83,11 @@ hostCase.runTimer(100);
 assert.ok(hostCase.calls.includes('host-start'), 'HOST LIVE should start immediately after the human clip and synth tail');
 hostCase.runTimer(0);
 assert.equal(hostCase.audioInstances.length, 1, 'queued next SFX must not start over HOST LIVE');
-assert.equal(hostCase.context.wwSfxQueue.length, 1, 'next SFX should remain queued while HOST LIVE is active');
+assert.equal(hostCase.context.wwSfxQueue.length, 0, 'level-completion SFX queue should be empty after the single human clip');
 
 const idleCase = makeQueueHarness(false);
 idleCase.context.playNextSfx();
-assert.equal(idleCase.audioInstances.length, 1, 'human SFX should start when the speech queue is idle');
-assert.equal(idleCase.context.wwSfxBusy, true, 'SFX playback should hold the shared audio slot');
+assert.equal(idleCase.audioInstances.length, 1, 'level-completion human SFX should start when the speech queue is idle');
+assert.equal(idleCase.context.wwSfxBusy, true, 'level-completion SFX playback should hold the shared audio slot');
 
 console.log('PASS: inline JavaScript syntax, MP3 references/headers, preserved priority/cooldowns/watchdog, and offline audio-queue handoff simulation.');
