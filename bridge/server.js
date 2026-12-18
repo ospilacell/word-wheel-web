@@ -148,7 +148,7 @@ app.post("/connect", async (req,res) => {
         const total = likeDelta;
         likeDelta = 0;
         likeFlushTimer = null;
-        if (total > 0) broadcast({type:"like",count:total,totalLikeCount:Number(data?.totalLikeCount)||null,...eventUser(data),at:Date.now()});
+        if (total > 0) broadcast({type:"like",count:total,totalLikeCount:Number(data?.totalLikeCount)||null,at:Date.now()});
       },1000);
     };
     conn.on(giftEvent, data => {
