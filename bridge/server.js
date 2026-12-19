@@ -27,6 +27,31 @@ const clients = new Set();
 let liveEventSequence = 0;
 const arenaProcessedEvents = new Set();
 
+// TikTok can deliver a short burst of chat callbacks close together. Buffer
+// briefly and sort by TikTok's original createTime before forwarding to games.
+const CHAT_REORDER_WINDOW_MS = 150;
+let pendingChatBroadcasts = [];
+let chatFlushTimer = null;
+let chatArrivalSequence = 0;
+function flushChatBroadcasts() {
+  chatFlushTimer = null;
+  const batch = pendingChatBroadcasts;
+  pendingChatBroadcasts = [];
+  batch.sort((a,b) => {
+    if (a.sourceAt != null && b.sourceAt != null && a.sourceAt !== b.sourceAt) {
+      return a.sourceAt - b.sourceAt;
+    }
+    if (a.sourceAt != null && b.sourceAt == null) return -1;
+    if (a.sourceAt == null && b.sourceAt != null) return 1;
+    return a.sequence - b.sequence;
+  });
+  for (const item of batch) broadcast(item.payload);
+}
+function queueChatBroadcast(payload) {
+  pendingChatBroadcasts.push({payload,sourceAt:payload.sourceAt,sequence:++chatArrivalSequence});
+  if (!chatFlushTimer) chatFlushTimer = setTimeout(flushChatBroadcasts, CHAT_REORDER_WINDOW_MS);
+}
+
 function authorized(req) {
   const token = req.get("authorization")?.replace(/^Bearer\s+/i, "") || req.query.token;
   return token === BRIDGE_TOKEN;
@@ -150,7 +175,13 @@ app.post("/connect", async (req,res) => {
       lastChatAt = new Date().toISOString();
       const nickname = String(data.user?.nickname || data.user?.uniqueId || "Penonton").slice(0,60);
       const uniqueId = String(data.user?.uniqueId || "").slice(0,40);
-      broadcast({type:"comment",comment,nickname,uniqueId,at:Date.now()});
+      // TikTok's source timestamp lets us restore comment order when events arrive
+      // close together in a burst instead of trusting callback scheduling alone.
+      const rawCreateTime = Number(data.common?.createTime ?? data.createTime);
+      const sourceAt = Number.isFinite(rawCreateTime) && rawCreateTime > 0
+        ? (rawCreateTime < 1e12 ? rawCreateTime * 1000 : rawCreateTime)
+        : null;
+      queueChatBroadcast({type:"comment",comment,nickname,uniqueId,at:Date.now(),sourceAt});
     });
 
     // Forward additional TikTok LIVE events without changing the existing CHAT path.
