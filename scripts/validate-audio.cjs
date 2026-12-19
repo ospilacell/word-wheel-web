@@ -16,9 +16,10 @@ const end = html.indexOf('\nfunction wwSound(kind)', start);
 assert.ok(start >= 0 && end > start, 'human SFX map and shared queue must exist');
 const queueSource = html.slice(start, end);
 const refs = [...queueSource.matchAll(/['"](\.\/assets\/audio\/human\/[^'"]+\.mp3)['"]/g)].map(m => m[1]);
-assert.ok(refs.length >= 3, 'expected level-completion human MP3 references');
-assert.match(queueSource, /levelComplete:\s*\[/, 'human crowd clips must be reserved for level completion');
-assert.doesNotMatch(queueSource, /(?:correct|wrong|gift|bonus):\s*\[/, 'answer, gift, and bonus events must not use human crowd clips');
+assert.equal(refs.length, 4, 'expected four user-provided human MP3 references');
+assert.match(queueSource, /correct:\s*\['\.\/assets\/audio\/human\/sound_effect_benar\.mp3'\]/, 'correct answers must use the supplied correct MP3');
+assert.match(queueSource, /wrong:\s*\['\.\/assets\/audio\/human\/sound_effect_salah\.mp3'\]/, 'wrong answers must use the supplied wrong MP3');
+assert.match(queueSource, /levelComplete:\s*\['\.\/assets\/audio\/human\/transisi_level\.mp3','\.\/assets\/audio\/human\/efek_suara_kemenangan\.mp3'\]/, 'level completion must play transition then victory in order');
 for (const ref of refs) {
   const file = path.join(root, ref.replace(/^\.\//, ''));
   assert.ok(fs.existsSync(file), 'missing referenced audio file: ' + ref);
@@ -36,62 +37,30 @@ assert.match(html, /now-wwSpeechLast<1800/, 'funny voice cooldown must remain 1.
 assert.match(html, /},25000\)/, 'TTS watchdog must remain 25 seconds');
 assert.match(html, /p==='test'\?4:p==='host'\?3:p==='hype'\?2:1/, 'speech priority order must remain unchanged');
 
-function makeQueueHarness(withHost) {
-  const calls = [];
-  const audioInstances = [];
-  let nextTimer = 1;
-  const timers = new Map();
-  class FakeAudio {
-    constructor() { this.src = ''; this.onended = null; this.onerror = null; this.currentTime = 0; this.volume = 1; audioInstances.push(this); }
-    play() { calls.push('human:' + this.src); return Promise.resolve(); }
-    pause() {}
-  }
-  let context;
-  context = {
-    wwSfxBusy: false, wwSpeechBusy: false,
-    wwSpeechQueue: [],
-    wwSfxQueue: ['levelComplete'], wwAudioEnabled: true,
-    wwPlaySfxNow(kind) { calls.push('synth:' + kind); return 0.1; },
-    Audio: FakeAudio,
-    setTimeout(fn, ms) { const id = nextTimer++; timers.set(id, { fn, ms }); return id; },
-    clearTimeout(id) { timers.delete(id); },
-    wwPlayNextSpeech() {
-      calls.push('speech-check');
-      if (context.wwSfxBusy || context.wwSpeechBusy) return;
-      if (context.wwSpeechQueue.length) {
-        context.wwSpeechQueue.shift();
-        context.wwSpeechBusy = true;
-        calls.push('host-start');
-      }
-    }
-  };
-  vm.createContext(context);
-  new vm.Script(queueSource + '\nthis.playNextSfx = wwPlayNextSfx;').runInContext(context);
-  function runTimer(ms) {
-    const entry = [...timers.entries()].find(([, timer]) => timer.ms === ms);
-    assert.ok(entry, 'expected timer with delay ' + ms);
-    timers.delete(entry[0]);
-    entry[1].fn();
-  }
-  return { context, calls, audioInstances, runTimer };
+function makeQueueHarness() {
+ const calls=[],audioInstances=[];let nextTimer=1;const timers=new Map();
+ class FakeAudio {constructor(){this.src='';this.onended=null;this.onerror=null;this.currentTime=0;this.volume=1;audioInstances.push(this);}play(){calls.push('human:'+this.src);return Promise.resolve();}pause(){}}
+ const context={wwSfxBusy:false,wwSpeechBusy:false,wwSpeechQueue:[],wwSfxQueue:['levelComplete'],wwAudioEnabled:true,
+  wwPlaySfxNow(kind){calls.push('synth:'+kind);return .1;},Audio:FakeAudio,
+  setTimeout(fn,ms){const id=nextTimer++;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},
+  wwPlayNextSpeech(){calls.push('speech-check');if(context.wwSfxBusy||context.wwSpeechBusy)return;if(context.wwSpeechQueue.length){context.wwSpeechQueue.shift();context.wwSpeechBusy=true;calls.push('host-start');}}
+ };
+ vm.createContext(context);new vm.Script(queueSource+'\\nthis.playNextSfx=wwPlayNextSfx;').runInContext(context);
+ return {context,calls,audioInstances,timers};
 }
-
-const hostCase = makeQueueHarness(true);
+const hostCase=makeQueueHarness();
 hostCase.context.playNextSfx();
-assert.equal(hostCase.context.wwSfxBusy, true, 'human SFX should occupy the shared SFX slot');
-hostCase.context.wwSpeechQueue.push({ profile: 'host', text: 'HOST LIVE' });
+assert.equal(hostCase.context.wwSfxBusy,true,'human SFX should occupy the shared SFX slot');
+hostCase.context.wwSpeechQueue.push({profile:'host',text:'HOST LIVE'});
 hostCase.context.wwPlayNextSpeech();
-assert.equal(hostCase.context.wwSpeechBusy, false, 'HOST LIVE must wait while human SFX is playing');
+assert.equal(hostCase.context.wwSpeechBusy,false,'HOST LIVE must wait while human SFX is playing');
+assert.ok(hostCase.audioInstances[0].src.endsWith('/transisi_level.mp3'),'transition clip must play first');
 hostCase.audioInstances[0].onended();
-hostCase.runTimer(100);
-assert.ok(hostCase.calls.includes('host-start'), 'HOST LIVE should start immediately after the human clip and synth tail');
-hostCase.runTimer(0);
-assert.equal(hostCase.audioInstances.length, 1, 'queued next SFX must not start over HOST LIVE');
-assert.equal(hostCase.context.wwSfxQueue.length, 0, 'level-completion SFX queue should be empty after the single human clip');
-
-const idleCase = makeQueueHarness(false);
-idleCase.context.playNextSfx();
-assert.equal(idleCase.audioInstances.length, 1, 'level-completion human SFX should start when the speech queue is idle');
-assert.equal(idleCase.context.wwSfxBusy, true, 'level-completion SFX playback should hold the shared audio slot');
-
+assert.equal(hostCase.audioInstances.length,1,'both clips reuse the same audio player');
+assert.ok(hostCase.audioInstances[0].src.endsWith('/efek_suara_kemenangan.mp3'),'victory clip must play second');
+assert.equal(hostCase.context.wwSfxBusy,true,'shared SFX slot stays occupied between clips');
+hostCase.audioInstances[0].onended();
+assert.equal(hostCase.context.wwSfxBusy,false,'shared SFX slot is released after both clips');
+assert.ok(hostCase.calls.includes('host-start'),'HOST LIVE starts immediately after the full two-clip sequence');
+assert.equal(hostCase.calls.filter(x=>x.startsWith('synth:')).length,0,'successful MP3 playback must not add a synthesized tail');
 console.log('PASS: inline JavaScript syntax, MP3 references/headers, preserved priority/cooldowns/watchdog, and offline audio-queue handoff simulation.');
