@@ -19,10 +19,10 @@ The crowd-cheer recordings are redistributed under CC BY 4.0 with creator and so
 
 ## Runtime routing verified in `index.html`
 
-- Level completion: one of the three `crowd-cheer` MP3 files is selected at random through `wwHumanSfxFiles.levelComplete`.
-- Correct answer: a short synthesized bell cue (higher pitch).
-- Wrong answer: a short synthesized bell cue (lower pitch).
-- The two `crowd-uuh` MP3 files are present in the repository but are not referenced by the current runtime audio map.
-- The correct/wrong answer cues are not routed through the human MP3 library.
+- Level completion: `transisi_level.mp3` plays first, followed immediately by `efek_suara_kemenangan.mp3`.
+- Correct answer: `sound_effect_benar.mp3`.
+- Wrong answer: `sound_effect_salah.mp3`.
+- The original `crowd-cheer` and `crowd-uuh` files remain in the repository but are no longer selected by the current runtime audio map.
+- The four new MP3 files were supplied by the project owner and are stored unchanged.
 
-The existing shared speech/SFX handoff remains in place. Human SFX only starts when the speech queue is idle; when a human clip ends, the existing speech queue is checked before another SFX is played. This documentation update does not change application code, audio files, audio queue behavior, HOST AI, or TikTok/WebSocket integration.
+The existing shared speech/SFX handoff remains in place. Human SFX starts only when the speech queue is idle; the two level-completion clips play sequentially in the same SFX slot. HOST LIVE is checked immediately after the full sequence finishes. If an MP3 fails to play, the existing synthesized cue is used as a fallback. No visual, TikTok/WebSocket, HOST AI phrase, speech priority, cooldown, or watchdog settings are changed.
