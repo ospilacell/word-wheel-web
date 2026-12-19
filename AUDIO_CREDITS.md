@@ -17,11 +17,12 @@ Sources:
 
 The crowd-cheer recordings are redistributed under CC BY 4.0 with creator and source attribution. The crowd-uuh recordings are CC0. No edits to the source recordings are made in this integration.
 
-Event routing:
-- Correct answer: one of three crowd-cheer recordings, selected at random.
-- Wrong answer: one of two crowd "uuuh" reactions, selected at random.
-- Gift and bonus gift: crowd-cheer recordings.
-- Level completion: crowd-cheer recording; the existing synthesized fanfare remains as fallback/support.
-- Wheel spin/stop and category transition keep their existing synthesized effects.
+## Runtime routing verified in `index.html`
 
-The existing shared speech/SFX handoff remains in place. Human SFX only starts when the speech queue is idle; when a human clip ends, the existing speech queue is checked before another SFX is played.
+- Level completion: one of the three `crowd-cheer` MP3 files is selected at random through `wwHumanSfxFiles.levelComplete`.
+- Correct answer: a short synthesized bell cue (higher pitch).
+- Wrong answer: a short synthesized bell cue (lower pitch).
+- The two `crowd-uuh` MP3 files are present in the repository but are not referenced by the current runtime audio map.
+- The correct/wrong answer cues are not routed through the human MP3 library.
+
+The existing shared speech/SFX handoff remains in place. Human SFX only starts when the speech queue is idle; when a human clip ends, the existing speech queue is checked before another SFX is played. This documentation update does not change application code, audio files, audio queue behavior, HOST AI, or TikTok/WebSocket integration.
