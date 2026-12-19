@@ -45,7 +45,7 @@ function makeQueueHarness() {
   setTimeout(fn,ms){const id=nextTimer++;timers.set(id,{fn,ms});return id;},clearTimeout(id){timers.delete(id);},
   wwPlayNextSpeech(){calls.push('speech-check');if(context.wwSfxBusy||context.wwSpeechBusy)return;if(context.wwSpeechQueue.length){context.wwSpeechQueue.shift();context.wwSpeechBusy=true;calls.push('host-start');}}
  };
- vm.createContext(context);new vm.Script(queueSource+'\\nthis.playNextSfx=wwPlayNextSfx;').runInContext(context);
+ vm.createContext(context);new vm.Script(queueSource+'\nthis.playNextSfx=wwPlayNextSfx;').runInContext(context);
  return {context,calls,audioInstances,timers};
 }
 const hostCase=makeQueueHarness();
