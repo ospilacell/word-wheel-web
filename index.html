@@ -430,19 +430,30 @@ function receiveLiveComment(msg){
  const who=String(msg.nickname||'Penonton');
  if(msg.type==='comment'){
   const rawComment=String(msg.comment??msg.content??'').trim();if(!rawComment)return;
-  liveEventStats.comments++;updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
-  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who);
+  // FAST PATH: match and lock correct answers before comment-feed and HOST reaction work.
   const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
-  if(idx<0){
-   const alreadyIdx=current().words.findIndex(s=>s.w===word);
-   if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+word+' sudah ditemukan.';}
-   else $('status').textContent='Komentar diterima: '+rawComment.slice(0,55);
+  liveEventStats.comments++;
+  if(idx>=0){
+   found.add(idx);
+   awardEventPoints(msg,100,'jawaban benar');
+   xp+=20;coins+=5;
+   $('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';
+   $('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
+   drawBoard();
+   wwFunny('correct');wwSound('correct');wwHostEmote('😎');wwVisual('correct',who+' menjawab '+word+'!');
+   updateLiveStats();
+   liveStatus('🎉 '+who+' menjawab '+word+' dengan benar!');
+   addLiveEvent('🏆 '+who+' benar: '+word);
+   wwHostReact('comment',who+' mengirim komentar!',who);
+   if(found.size===current().words.length)setTimeout(showWin,450);
    return;
   }
-  wwFunny('correct');wwSound('correct');wwHostEmote('😎');wwVisual('correct',who+' menjawab '+word+'!');found.add(idx);awardEventPoints(msg,100,'jawaban benar');xp+=20;coins+=5;$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';
-  liveStatus('🎉 '+who+' menjawab '+word+' dengan benar!');addLiveEvent('🏆 '+who+' benar: '+word);drawBoard();
-  if(found.size===current().words.length)setTimeout(showWin,450);
+  updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
+  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who);
+  const alreadyIdx=current().words.findIndex(s=>s.w===word);
+  if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+word+' sudah ditemukan.';}
+  else $('status').textContent='Komentar diterima: '+rawComment.slice(0,55);
   return;
  }
  if(msg.type==='gift'){
