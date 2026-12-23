@@ -443,7 +443,7 @@ function updateLiveStats(){
 
 
 const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
-async function wwHostAIRequest(kind,viewer,comment=''){
+async function wwHostAIRequest(kind,viewer,comment='',strategy=null){
  const controller=new AbortController();
  // Give the free Groq endpoint enough time to return a real HOST line before local fallback.
  const timeout=setTimeout(()=>controller.abort(),10000);
@@ -451,7 +451,7 @@ async function wwHostAIRequest(kind,viewer,comment=''){
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?String(comment||'').slice(0,500):''}),
+   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?String(comment||'').slice(0,500):'',strategy}),
    signal:controller.signal
   });
   if(!response.ok)return '';
@@ -467,6 +467,7 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    // Smart Host Brain memilih kelayakan dan bobot event per jenis, bukan satu cooldown global.
    const brain=window.WWSmartHostBrain;
    const decision=brain?brain.decide(kind,now):{speak:now-wwHostSpeechLast>=4500};
+   const strategy=brain?brain.plan(kind,{viewer:name,comment,returning}):null;
    if(!decision.speak)return false;
    const guest=String(name||'').replace(/^@/,'').trim().slice(0,24),who=guest||'teman';
    const lines={
@@ -491,7 +492,7 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    const hostJobId='host-'+(++wwHostSpeechJobSequence);
    const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,true);
    if(queued&&wwSpeechQueue.some(job=>job.jobId===hostJobId)){
-    wwHostAIRequest(kind,who,comment)
+    wwHostAIRequest(kind,who,comment,strategy)
      .then(aiText=>wwApplyHostAIReply(hostJobId,aiText))
      .catch(()=>wwApplyHostAIReply(hostJobId,''));
    }
