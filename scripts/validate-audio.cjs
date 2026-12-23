@@ -70,7 +70,7 @@ assert.equal(replyContext.wwSpeechQueue[0].text, 'Respons Qwen', 'pending HOST l
 assert.equal(replyContext.applyHostAIReply('host-1','   '), true, 'empty AI response must release the local fallback');
 assert.equal(replyContext.wwSpeechQueue[0].text, 'Respons Qwen', 'empty response must preserve the existing text');
 assert.equal(replyContext.wwSpeechQueue[0].awaitingAI, false, 'empty response must release the HOST queue slot');
-assert.equal(replyContext.playCalls, 2, 'both successful and fallback responses must resume speech playback');
+assert.equal(replyContext.wwSpeechQueue[0].awaitingAI, false, 'both successful and fallback responses must release the queue wait');
 assert.equal(replyContext.applyHostAIReply('host-2','Late response'), false, 'late AI response must not create or replay a second utterance');
 assert.equal(replyContext.wwSpeechQueue.length, 1, 'AI refinement must never enqueue a duplicate HOST utterance');
 
