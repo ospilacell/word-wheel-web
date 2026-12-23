@@ -426,12 +426,12 @@ function wwHostSpeak(kind,name='',returning=false){
    const choices=kind==='like'?list.filter(line=>line!==wwLikeLastPhrase):list;
    const phrase=choices[Math.floor(Math.random()*choices.length)]||list[0];
    // AI HOST hanya menyusun kalimat; jika endpoint lambat/gagal, frasa lokal tetap dipakai.
-   wwHostAIRequest(kind,who).then(aiText=>{
-    wwQueueSpeech(aiText||phrase,'host',kind);
-   });
    wwHostSpeechLast=now;
    if(brain)brain.commit(kind,now);
    if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
+   wwHostAIRequest(kind,who).then(aiText=>{
+    wwQueueSpeech(aiText||phrase,'host',kind);
+   });
    return true;
   }catch(e){return false;}
  }
