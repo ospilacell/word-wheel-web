@@ -436,14 +436,14 @@ function wwHostSpeak(kind,name='',returning=false){
   wwHostSpeak(kind,guestName,returning);
  }
 }
-function wwCommentAnswerWord(raw){
- // Match an exact answer token inside natural comments, not only comments containing the answer alone.
+function wwCommentAnswerWord(raw,includeFound=false){
+ // Match an exact answer token; prefer an answer that has not been solved yet.
  // NFD removes accents; A-Z matches the alphabet used by the wheel and question bank.
  const tokens=String(raw||'').toUpperCase().match(/[A-Z]+/g)||[];
  if(!tokens.length)return '';
  const candidates=tokens.length>1&&tokens.every(token=>token.length===1)?[tokens.join(''),...tokens]:tokens;
  const words=current().words;
- return candidates.find(candidate=>words.some(item=>item.w===candidate))||'';
+ return candidates.find(candidate=>words.some((item,index)=>item.w===candidate&&(includeFound||!found.has(index))))||'';
 }
 function receiveLiveComment(msg){
  if(msg.type==='status'){liveStatus('Status LIVE: '+msg.status+(msg.username?' @'+msg.username:''));addLiveEvent('Status: '+msg.status);return;}
@@ -471,8 +471,9 @@ function receiveLiveComment(msg){
   }
   updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
   liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who);
-  const alreadyIdx=current().words.findIndex(s=>s.w===word);
-  if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+word+' sudah ditemukan.';}
+  const alreadyWord=wwCommentAnswerWord(rawComment,true);
+  const alreadyIdx=current().words.findIndex((s,i)=>s.w===alreadyWord&&found.has(i));
+  if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+alreadyWord+' sudah ditemukan.';}
   else $('status').textContent='Komentar diterima: '+rawComment.slice(0,55);
   return;
  }
