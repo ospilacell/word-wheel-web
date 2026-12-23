@@ -45,6 +45,13 @@ assert.match(html, /wwSound\('gift'\);if\(total>=1000\)wwSound\('bonus'\)/, 'off
 assert.match(html, /function wwUnlockAudio\(\)[\s\S]*?wwAudio\.resume\(\)/, 'audio context must be resumed from a user gesture');
 assert.match(html, /wwUnlockAudio\(\);wwSound\('gift'\)/, 'offline gift simulation must unlock Web Audio before queueing cues');
 assert.match(html, /wwVisual\('gift',detail,total,simulatedEvent\);wwHostSpeak\('gift',sample\.who\)/, 'offline gift simulation must invoke HOST LIVE TTS');
+const giftSamplesStart = html.indexOf('const samples=[', html.indexOf('wwLocalGiftSimCount'));
+const giftSamplesEnd = html.indexOf('];', giftSamplesStart);
+assert.ok(giftSamplesStart >= 0 && giftSamplesEnd > giftSamplesStart, 'offline gift sample names must be present');
+const giftSamplesSource = html.slice(giftSamplesStart, giftSamplesEnd);
+assert.doesNotMatch(giftSamplesSource, /who:\s*'[^']*DEMO/i, 'offline gift HOST display names must not contain the word DEMO');
+assert.match(giftSamplesSource, /who:'PENONTON'/, 'first offline gift should use a clean viewer name');
+assert.match(giftSamplesSource, /who:'BOS BESAR'/, 'high-value offline gift should use a clean viewer name');
 assert.match(html, /const hostJobId='host-'\+\(\+\+wwHostSpeechJobSequence\)/, 'each HOST utterance must have a stable pending-queue identity');
 assert.match(html, /wwQueueSpeech\(phrase,'host',kind,hostJobId\)/, 'local HOST fallback must enter the shared queue before optional Groq');
 assert.match(html, /if\(queued&&wwSpeechQueue\.some\(job=>job\.jobId===hostJobId\)\)/, 'Groq should only be requested while the local HOST line is still queued');
