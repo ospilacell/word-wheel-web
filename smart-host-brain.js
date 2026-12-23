@@ -12,6 +12,20 @@
   like:{goal:'mengapresiasi dukungan dan menjaga suasana LIVE',cta:'ajak tap-tap layar secara santai tanpa mengulang terus-menerus'}
  };
  function plan(kind,context={}){const item=strategies[kind]||strategies.intro;return {mission,goal:item.goal,cta:item.cta,viewer:String(context.viewer||'').slice(0,40),comment:kind==='comment'?String(context.comment||'').slice(0,240):'',returning:!!context.returning};}
+ function compose(kind,context={}){
+  const viewer=String(context.viewer||'teman').trim().slice(0,24)||'teman';
+  const lines={
+   intro:'Selamat datang di Word Wheel LIVE! Di sini kita bermain tebak kata sambil membangun DudiFamily. Yuk ikut menebak, tap-tap layar, dan D-Fan ramaikan dengan love orange serta Popular!',
+   join:'Halo '+viewer+', selamat datang di DudiFamily! Yuk ikut tebak kata lewat komentar. Semoga betah bermain dan mampir lagi di LIVE berikutnya!',
+   follow:'Terima kasih sudah follow, '+viewer+'! Sekarang kamu bagian dari DudiFamily. Yuk terus ikut tebak kata dan kembali bermain bersama kami!',
+   share:'Terima kasih sudah membagikan LIVE ini, '+viewer+'! Bantu teman-teman baru menemukan DudiFamily dan ajak mereka ikut tebak kata!',
+   comment:'Makasih sudah ikut ngobrol, '+viewer+'! Komentarmu meramaikan DudiFamily. Yuk lanjut ikut menebak kata bersama!',
+   gift:'Terima kasih atas dukungannya, '+viewer+'! Dukunganmu membantu DudiFamily terus tumbuh. Yuk kita lanjut seru-seruan tebak kata!',
+   like:'Terima kasih untuk tap-tap dan like kalian! Dukungan kecil ini membantu LIVE menjangkau teman baru. Yuk tetap ramaikan tebak kata bersama!'
+  };
+  if(kind==='join'&&context.returning)return 'Senang kamu datang lagi, '+viewer+'! DudiFamily selalu terbuka. Yuk lanjut tebak kata dan ajak teman ikut bermain!';
+  return lines[kind]||lines.intro;
+ }
  const ranks={intro:90,gift:85,follow:75,join:65,share:55,comment:25,like:15};
  const cooldowns={intro:0,gift:2500,follow:6000,join:5000,share:6000,comment:12000,like:12000};
  const lastAccepted=new Map();
@@ -35,5 +49,5 @@
   return 10;
  }
  function reset(){lastAccepted.clear();lastAnyAccepted=0;}
- root.WWSmartHostBrain={decide,commit,rank,queuePriority,plan,reset};
+ root.WWSmartHostBrain={decide,commit,rank,queuePriority,plan,compose,reset};
 })(typeof window!=='undefined'?window:globalThis);
