@@ -476,7 +476,7 @@ function receiveLiveComment(msg){
  }
  if(msg.type==='gift'){
   if(msg.repeatEnd===false)return;
-  wwFunny('gift');wwSound('gift');
+  wwSound('gift');
   const diamonds=Math.max(0,Number(msg.diamondCount)||0)*Math.max(1,Number(msg.repeatCount)||1);
   if(diamonds>=1000)wwSound('bonus');
   wwHostGiftBurst(diamonds);
