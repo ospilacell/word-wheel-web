@@ -37,7 +37,7 @@
 <div class="subline"><span>Temukan semua kata di papan</span><span id="wordcount">0 kata ditemukan</span></div><section class="board-wrap"><div class="board" id="board"></div></section>
 <div class="answer" id="answer"></div><div class="status" id="status">Geser dari satu huruf ke huruf berikutnya</div><section class="wheel-area"><div class="wheel" id="wheel"></div></section>
 <section class="controls"><button class="tool" id="voiceTest">🎙️ <b>Tes suara lucu</b><small>Putar contoh</small></button><button class="tool" id="hint">💡 <b>Petunjuk</b><small>−50 💎</small></button><button class="tool" id="shuffle">🔀 <b>Acak</b><small>Gratis</small></button><button class="tool" id="reveal">🔎 <b>Buka kata</b><small>−100 💎</small></button></section><footer class="bottom">Demo rancangan mekanisme Word Wheel. Geser huruf berurutan, lalu lepaskan untuk memeriksa kata.</footer></main>
-<div id="livePanel" style="position:fixed;inset:0;background:#061126e8;display:none;align-items:center;justify-content:center;padding:18px;z-index:8"><div style="width:min(100%,360px);background:#1a2d50;border:1px solid #58729b;border-radius:18px;padding:18px;text-align:center"><h2 style="color:#ffd45a;margin:0 0 8px">HUBUNGKAN TIKTOK LIVE</h2><p style="font-size:11px;color:#c3d0e8">Masukkan URL bridge, token dari Render, dan username TikTok.</p><input id="bridgeUrl" placeholder="https://nama-service.onrender.com" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="bridgeToken" type="password" placeholder="Token Bridge" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="tiktokUser" placeholder="Username TikTok (tanpa @)" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><div style="display:flex;gap:7px;margin-top:10px"><button id="liveClose" style="flex:1;padding:10px">TUTUP</button><button id="liveDisconnect" style="flex:1;padding:10px">PUTUSKAN</button><button id="liveConnect" style="flex:1;padding:10px;background:#ffd45a">HUBUNGKAN</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0">
+<div id="livePanel" style="position:fixed;inset:0;background:#061126e8;display:none;align-items:center;justify-content:center;padding:18px;z-index:8"><div style="width:min(100%,360px);background:#1a2d50;border:1px solid #58729b;border-radius:18px;padding:18px;text-align:center"><h2 style="color:#ffd45a;margin:0 0 8px">HUBUNGKAN TIKTOK LIVE</h2><p style="font-size:11px;color:#c3d0e8">Masukkan URL bridge, token dari Render, dan username TikTok.</p><input id="bridgeUrl" placeholder="https://nama-service.onrender.com" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="bridgeToken" type="password" placeholder="Token Bridge" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><input id="tiktokUser" placeholder="Username TikTok (tanpa @)" style="width:100%;padding:10px;margin:5px 0;background:#10213e;color:white;border:1px solid #49648f;border-radius:8px"><div style="display:flex;gap:7px;margin-top:10px"><button id="liveClose" style="flex:1;padding:10px">TUTUP</button><button id="liveDisconnect" style="flex:1;padding:10px">PUTUSKAN</button><button id="liveConnect" style="flex:1;padding:10px;background:#ffd45a">HUBUNGKAN</button></div><div style="margin:8px 0 2px"><button id="resetLevelBtn" style="width:100%;padding:9px;background:#8b3545;color:#fff;border:1px solid #d66a7b;border-radius:9px;font-size:10px;font-weight:900">↺ RESET KE LEVEL 1</button></div><div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:10px 0">
 <div style="background:#10213e;border:1px solid #385477;border-radius:8px;padding:6px"><b id="evComments">0</b><small style="display:block;color:#aab8d8;font-size:9px">CHAT</small></div>
 <div style="background:#10213e;border:1px solid #385477;border-radius:8px;padding:6px"><b id="evGifts">0</b><small style="display:block;color:#aab8d8;font-size:9px">GIFT</small></div>
 <div style="background:#10213e;border:1px solid #385477;border-radius:8px;padding:6px"><b id="evLikes">0</b><small style="display:block;color:#aab8d8;font-size:9px">LIKE</small></div>
@@ -69,6 +69,30 @@ function validateLevels(){levels.forEach((L,n)=>{const label='Level '+(n+1)+': '
 let levelIndex=0,found=new Set(),selected=[],pointerDown=false,coins=200,xp=0,bonus=0,revealedHints=new Map();
 let autoNextEnabled=localStorage.getItem('wwAutoNext')!=='false',autoNextTimer=null,autoNextCountdown=null;
 const $=id=>document.getElementById(id),current=()=>levels[levelIndex];
+const WW_LEVEL_SYNC_ENDPOINT='https://word-wheel-level-sync.ospilacell.workers.dev/level';
+let wwLevelSaveChain=Promise.resolve(),wwLevelTouched=false;
+function wwSaveSharedLevel(value=levelIndex){
+ const snapshot=value;
+ wwLevelSaveChain=wwLevelSaveChain.catch(()=>{}).then(async()=>{
+  const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({levelIndex:snapshot}),keepalive:true});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+ });
+ return wwLevelSaveChain;
+}
+async function wwLoadSharedLevel(){
+ try{
+  const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const saved=await response.json();
+  if(!wwLevelTouched&&Number.isInteger(saved.levelIndex)&&saved.levelIndex>=0&&saved.levelIndex<levels.length){
+   levelIndex=saved.levelIndex;render();
+   $('status').textContent='Progres level bersama berhasil dipulihkan dari cloud.';
+  }
+ }catch(error){
+  $('status').textContent='Sinkronisasi level cloud belum tersedia. Periksa koneksi internet.';
+ }
+}
+
 let wwAudio=null,wwAudioEnabled=true;
 const wwSfxQueue=[];
 let wwSfxBusy=false,wwSfxLastAt={};
@@ -265,11 +289,11 @@ function drawBoard(){let L=current(),cells={};L.words.forEach(s=>[...s.w].forEac
 function drawWheel(){let w=$('wheel');w.innerHTML='';let trace=document.createElementNS('http://www.w3.org/2000/svg','svg');trace.setAttribute('class','trace');trace.setAttribute('viewBox','0 0 '+w.clientWidth+' '+w.clientHeight);w.append(trace);let a=current().letters,n=a.length,cx=w.clientWidth/2,cy=w.clientHeight/2,rad=w.clientWidth*.345;a.forEach((ch,i)=>{let t=(-90+i*360/n)*Math.PI/180,e=document.createElement('div');e.className='letter';e.textContent=ch;e.dataset.index=i;e.style.left=(cx+rad*Math.cos(t))+'px';e.style.top=(cy+rad*Math.sin(t))+'px';w.append(e)})}
 function updateTrace(){let svg=$('wheel').querySelector('.trace');if(!svg)return;let wr=$('wheel').getBoundingClientRect(),pts=selected.map(i=>{let e=$('wheel').querySelector('.letter[data-index="'+i+'"]');if(!e)return '';let r=e.getBoundingClientRect();return (r.left+r.width/2-wr.left)+','+(r.top+r.height/2-wr.top)}).filter(Boolean);svg.innerHTML=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="#55d9e8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".82"/>':'';}
 function drawAnswer(){$('answer').innerHTML='';selected.forEach(i=>{let e=document.createElement('span');e.textContent=current().letters[i];$('answer').append(e)})}
-function choose(i){if(selected.includes(i))return;wwSound('wheelTick');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
+function choose(i){if(selected.includes(i))return;wwLevelTouched=true;wwSound('wheelTick');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
 function finishSelection(){if(!selected.length)return;let word=selected.map(i=>current().letters[i]).join(''),idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));if(idx>=0){wwFunny('correct',true);wwSound('correct');wwHostEmote('😎');wwVisual('correct',word+' berhasil ditemukan!');found.add(idx);xp+=20;coins+=5;$('status').textContent='Bagus! '+word+' ditemukan 🎉';$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}else {wwFunny('wrong',true);wwSound('wrong');wwHostEmote('🤪');wwVisual('wrong',current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Coba susunan huruf yang lain!');$('status').textContent=current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Belum cocok. Coba susunan lain.';}selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace()}
 function showWin(){wwFunny('win',true);wwSound('levelComplete');wwVisual('win','Semua kata berhasil ditemukan!');clearAutoNext();$('dialogtitle').textContent='LEVEL '+(levelIndex+1)+' SELESAI!';$('dialogtext').textContent='Semua '+current().words.length+' kata berhasil ditemukan.';$('next').textContent=levelIndex===levels.length-1?'ULANGI DEMO':'LEVEL BERIKUTNYA';$('autoNextToggle').textContent='AUTO NEXT: '+(autoNextEnabled?'AKTIF':'NONAKTIF');$('overlay').style.display='flex';if(autoNextEnabled)scheduleAutoNext();}
 function clearAutoNext(){if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}if(autoNextCountdown){clearInterval(autoNextCountdown);autoNextCountdown=null;}}
-function advanceLevel(){clearAutoNext();$('overlay').style.display='none';levelIndex=(levelIndex+1)%levels.length;wwSound('categoryChange');render();}
+function advanceLevel(){wwLevelTouched=true;clearAutoNext();$('overlay').style.display='none';levelIndex=(levelIndex+1)%levels.length;wwSound('categoryChange');render();wwSaveSharedLevel().catch(()=>{$('status').textContent='Level berubah, tetapi gagal tersimpan ke cloud. Periksa internet.';});}
 function scheduleAutoNext(){
  clearAutoNext();
  if(!autoNextEnabled)return;
@@ -279,6 +303,19 @@ function scheduleAutoNext(){
  autoNextTimer=setTimeout(advanceLevel,3000);
 }
 $('next').onclick=advanceLevel;
+$('resetLevelBtn').onclick=async()=>{
+ const button=$('resetLevelBtn');
+ if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres ini akan berlaku di Samsung dan Redmi.'))return;
+ wwLevelTouched=true;button.disabled=true;button.textContent='MENYIMPAN RESET…';
+ try{
+  await wwSaveSharedLevel(0);
+  clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
+  $('status').textContent='Berhasil! Posisi level bersama sekarang Level 1 di semua perangkat.';
+ }catch(error){
+  $('status').textContent='Reset gagal tersimpan ke cloud. Coba lagi saat internet stabil.';
+ }finally{button.disabled=false;button.textContent='↺ RESET KE LEVEL 1';}
+};
+
 $('autoNextToggle').onclick=()=>{
  autoNextEnabled=!autoNextEnabled;
  localStorage.setItem('wwAutoNext',String(autoNextEnabled));
@@ -292,7 +329,7 @@ $('wheel').addEventListener('pointerup',()=>{if(pointerDown){pointerDown=false;w
 $('shuffle').onclick=()=>{wwSound('shuffle');current().letters.sort(()=>Math.random()-.5);selected=[];drawWheel();drawAnswer();$('status').textContent='Huruf diacak.'};
 $('hint').onclick=()=>{wwSound('hint');if(coins<50){$('status').textContent='Koin belum cukup untuk petunjuk.';return}let i=current().words.findIndex((s,n)=>!found.has(n));if(i<0){$('status').textContent='Semua kata sudah ditemukan.';return}coins-=50;$('coins').textContent=coins;const answer=current().words[i].w;const letter=answer[Math.floor(Math.random()*answer.length)];$('status').textContent='💡 Petunjuk: salah satu huruf jawabannya adalah '+letter+'.';};
 $('reveal').onclick=()=>{wwSound('hint');if(coins<100){$('status').textContent='Koin belum cukup untuk bantuan huruf.';return}let i=current().words.findIndex((s,n)=>!found.has(n));if(i<0){$('status').textContent='Semua kata sudah ditemukan.';return}const word=current().words[i];const choices=[...word.w].map((ch,j)=>({ch,r:word.r+(word.d==='v'?j:0),c:word.c+(word.d==='h'?j:0)})).filter(x=>{const key=x.r+','+x.c;return !revealedHints.has(key)&&!current().words.some((s,n)=>found.has(n)&&[...s.w].some((ch,j)=>x.r===s.r+(s.d==='v'?j:0)&&x.c===s.c+(s.d==='h'?j:0)))});if(!choices.length){$('status').textContent='Huruf bantuan untuk kata ini sudah terbuka.';return}const pick=choices[Math.floor(Math.random()*choices.length)],key=pick.r+','+pick.c;coins-=100;$('coins').textContent=coins;revealedHints.set(key,pick.ch);drawBoard();$('status').textContent='🔎 Bantuan 1 huruf: '+pick.ch+'. Kata belum otomatis terbuka.';};
-render();addEventListener('resize',drawWheel);
+render();addEventListener('resize',drawWheel);wwLoadSharedLevel();
 
 let liveSocket=null,liveHeartbeat=null;
 let wsAuditSocket=null;
