@@ -16,5 +16,9 @@ jobs:
           node-version: 22
       - name: Validate game and bridge JavaScript syntax
         run: node scripts/validate-live-code.cjs
+      - name: Validate Groq Worker module syntax
+        run: node --input-type=module --check < cloudflare/groq-host-worker/worker.js
       - name: Test fast comment answer matching
         run: node scripts/test-comment-answer-matching.cjs
+      - name: Test lightweight Groq Worker rate limit
+        run: node scripts/test-groq-worker-rate-limit.cjs
