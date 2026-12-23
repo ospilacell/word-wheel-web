@@ -72,9 +72,13 @@ const $=id=>document.getElementById(id),current=()=>levels[levelIndex];
 let wwAudio=null,wwAudioEnabled=true;
 const wwSfxQueue=[];
 let wwSfxBusy=false,wwSfxLastAt={};
+function wwUnlockAudio(){
+ const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+ try{wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});return wwAudio.state==='running'||wwAudio.state==='suspended';}catch(e){return false;}
+}
 function wwPlaySfxNow(kind){
  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
- wwAudio=wwAudio||new AC();if(wwAudio.state==='suspended')wwAudio.resume().catch(()=>{});
+ wwUnlockAudio();
  // Jawaban benar/salah memakai satu bunyi bel pendek: nada tinggi untuk benar, rendah untuk salah.
  if(kind==='correct'||kind==='wrong'){
   // Bell notification chime: metallic partials with a crisp, short double-ding for correct.
@@ -341,7 +345,7 @@ $('localGiftSimBtn').onclick=()=>{
  const total=sample.diamonds*sample.combo;
  const detail=sample.who+' mengirim '+sample.name+'! • '+total.toLocaleString('id-ID')+' diamond'+(sample.combo>1?' • COMBO x'+sample.combo:'');
  const simulatedEvent={giftId:sample.giftId,giftName:sample.name,effectId:sample.effectId||'',diamondCount:sample.diamonds,repeatCount:sample.combo,repeatEnd:true};
- wwSound('gift');if(total>=1000)wwSound('bonus');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);
+ wwUnlockAudio();wwSound('gift');if(total>=1000)wwSound('bonus');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);wwHostSpeak('gift',sample.who);
  liveEventStats.gifts++;liveEventStats.diamonds+=total;updateLiveStats();
  const idLabel=sample.giftId?'ID '+sample.giftId:'ID tidak tersedia — fallback aktif';
  addLiveEvent('🧪 SIMULASI: '+sample.who+' kirim '+sample.name+' (+'+total.toLocaleString('id-ID')+' diamond; '+idLabel+')');
@@ -434,9 +438,10 @@ function wwHostSpeak(kind,name='',returning=false){
    wwHostSpeechLast=now;
    if(brain)brain.commit(kind,now);
    if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
-   wwHostAIRequest(kind,who).then(aiText=>{
-    wwQueueSpeech(aiText||phrase,'host',kind);
-   });
+   // Local HOST speech is queued immediately; Groq must never block or silence it.
+   wwQueueSpeech(phrase,'host',kind);
+   // Keep the optional cloud request isolated from playback; local HOST remains authoritative.
+   wwHostAIRequest(kind,who).catch(()=>{});
    return true;
   }catch(e){return false;}
  }
