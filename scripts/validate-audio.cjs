@@ -51,11 +51,11 @@ assert.match(html, /if\(queued&&wwSpeechQueue\.some\(job=>job\.jobId===hostJobId
 assert.match(html, /wwHostAIRequest\(kind,who\)\.then\(aiText=>wwApplyHostAIReply\(hostJobId,aiText\)\)/, 'Qwen response must refine the pending HOST line rather than enqueue a second voice');
 assert.match(html, /function wwApplyHostAIReply\(jobId,aiText\)/, 'late AI response must update only an existing pending HOST job');
 const replyStart = html.indexOf('function wwApplyHostAIReply(');
-const replyEnd = html.indexOf('\\nfunction wwFunny', replyStart);
+const replyEnd = html.indexOf('\nfunction wwFunny', replyStart);
 assert.ok(replyStart >= 0 && replyEnd > replyStart, 'pending HOST reply helper must be extractable for behavior testing');
 const replyContext = {wwSpeechQueue:[{jobId:'host-1',profile:'host',text:'local fallback'}]};
 vm.createContext(replyContext);
-new vm.Script(html.slice(replyStart, replyEnd) + '\\nthis.applyHostAIReply=wwApplyHostAIReply;').runInContext(replyContext);
+new vm.Script(html.slice(replyStart, replyEnd) + '\nthis.applyHostAIReply=wwApplyHostAIReply;').runInContext(replyContext);
 assert.equal(replyContext.applyHostAIReply('host-1','Respons Qwen'), true, 'Qwen should replace a HOST line still waiting in the shared queue');
 assert.equal(replyContext.wwSpeechQueue[0].text, 'Respons Qwen', 'pending HOST line should contain the AI response');
 assert.equal(replyContext.applyHostAIReply('host-1','   '), false, 'empty AI response must preserve the local fallback');
