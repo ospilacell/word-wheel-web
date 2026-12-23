@@ -434,7 +434,7 @@ function wwHostSpeak(kind,name='',returning=false){
 function wwCommentAnswerWord(raw){
  // Match an exact answer token inside natural comments, not only comments containing the answer alone.
  // NFD removes accents; A-Z matches the alphabet used by the wheel and question bank.
- const tokens=String(raw||'').normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().match(/[A-Z]+/g)||[];
+ const tokens=String(raw||'').toUpperCase().match(/[A-Z]+/g)||[];
  if(!tokens.length)return '';
  const candidates=tokens.length>1&&tokens.every(token=>token.length===1)?[tokens.join(''),...tokens]:tokens;
  const words=current().words;
