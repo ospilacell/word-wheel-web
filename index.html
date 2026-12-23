@@ -489,7 +489,7 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    // Local-first: enqueue a playable mission-aligned line immediately. Qwen can refine it only if another queued audio item delays playback.
    const hostJobId='host-'+(++wwHostSpeechJobSequence);
    const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,false);
-   if(queued&&wwSpeechQueue.some(job=>job.jobId===hostJobId)){
+   if(queued){
     wwHostAIRequest(kind,who,comment,strategy)
      .then(aiText=>wwApplyHostAIReply(hostJobId,aiText))
      .catch(()=>wwApplyHostAIReply(hostJobId,''));
