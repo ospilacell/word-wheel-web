@@ -6,7 +6,7 @@ const ALLOWED_EVENTS = new Set(["gift", "follow", "join", "share", "comment"]);
 // Best-effort per-isolate guardrail: deliberately generous so normal LIVE bursts are unaffected.
 // This is not a global quota; Cloudflare isolate restarts reset the in-memory buckets.
 const RATE_LIMIT_WINDOW_MS = 60_000;
-const RATE_LIMIT_MAX = 30;
+const RATE_LIMIT_MAX = 120;
 const requestBuckets = new Map();
 
 function allowRequest(ip, now = Date.now()) {
