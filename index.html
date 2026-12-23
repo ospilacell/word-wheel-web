@@ -70,7 +70,7 @@ let levelIndex=0,found=new Set(),selected=[],pointerDown=false,coins=200,xp=0,bo
 let autoNextEnabled=localStorage.getItem('wwAutoNext')!=='false',autoNextTimer=null,autoNextCountdown=null;
 const $=id=>document.getElementById(id),current=()=>levels[levelIndex];
 const WW_LEVEL_SYNC_ENDPOINT='https://word-wheel-level-sync.ospilacell.workers.dev/level';
-let wwLevelSaveChain=Promise.resolve();
+let wwLevelSaveChain=Promise.resolve(),wwLevelTouched=false;
 function wwSaveSharedLevel(value=levelIndex){
  const snapshot=value;
  wwLevelSaveChain=wwLevelSaveChain.catch(()=>{}).then(async()=>{
@@ -84,7 +84,7 @@ async function wwLoadSharedLevel(){
   const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const saved=await response.json();
-  if(Number.isInteger(saved.levelIndex)&&saved.levelIndex>=0&&saved.levelIndex<levels.length){
+  if(!wwLevelTouched&&Number.isInteger(saved.levelIndex)&&saved.levelIndex>=0&&saved.levelIndex<levels.length){
    levelIndex=saved.levelIndex;render();
    $('status').textContent='Progres level bersama berhasil dipulihkan dari cloud.';
   }
@@ -289,11 +289,11 @@ function drawBoard(){let L=current(),cells={};L.words.forEach(s=>[...s.w].forEac
 function drawWheel(){let w=$('wheel');w.innerHTML='';let trace=document.createElementNS('http://www.w3.org/2000/svg','svg');trace.setAttribute('class','trace');trace.setAttribute('viewBox','0 0 '+w.clientWidth+' '+w.clientHeight);w.append(trace);let a=current().letters,n=a.length,cx=w.clientWidth/2,cy=w.clientHeight/2,rad=w.clientWidth*.345;a.forEach((ch,i)=>{let t=(-90+i*360/n)*Math.PI/180,e=document.createElement('div');e.className='letter';e.textContent=ch;e.dataset.index=i;e.style.left=(cx+rad*Math.cos(t))+'px';e.style.top=(cy+rad*Math.sin(t))+'px';w.append(e)})}
 function updateTrace(){let svg=$('wheel').querySelector('.trace');if(!svg)return;let wr=$('wheel').getBoundingClientRect(),pts=selected.map(i=>{let e=$('wheel').querySelector('.letter[data-index="'+i+'"]');if(!e)return '';let r=e.getBoundingClientRect();return (r.left+r.width/2-wr.left)+','+(r.top+r.height/2-wr.top)}).filter(Boolean);svg.innerHTML=pts.length>1?'<polyline points="'+pts.join(' ')+'" fill="none" stroke="#55d9e8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" opacity=".82"/>':'';}
 function drawAnswer(){$('answer').innerHTML='';selected.forEach(i=>{let e=document.createElement('span');e.textContent=current().letters[i];$('answer').append(e)})}
-function choose(i){if(selected.includes(i))return;wwSound('wheelTick');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
+function choose(i){if(selected.includes(i))return;wwLevelTouched=true;wwSound('wheelTick');selected.push(i);document.querySelectorAll('.letter')[i]?.classList.add('selected');drawAnswer();updateTrace()}
 function finishSelection(){if(!selected.length)return;let word=selected.map(i=>current().letters[i]).join(''),idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));if(idx>=0){wwFunny('correct',true);wwSound('correct');wwHostEmote('😎');wwVisual('correct',word+' berhasil ditemukan!');found.add(idx);xp+=20;coins+=5;$('status').textContent='Bagus! '+word+' ditemukan 🎉';$('coins').textContent=coins;$('xp').textContent=xp;$('xpbar').style.width=(xp%120)/120*100+'%';$('solved').textContent=found.size;$('wordcount').textContent=found.size+' kata ditemukan';drawBoard();if(found.size===current().words.length)setTimeout(showWin,450)}else {wwFunny('wrong',true);wwSound('wrong');wwHostEmote('🤪');wwVisual('wrong',current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Coba susunan huruf yang lain!');$('status').textContent=current().words.some(s=>s.w===word)?'Kata itu sudah ditemukan.':'Belum cocok. Coba susunan lain.';}selected=[];document.querySelectorAll('.letter').forEach(e=>e.classList.remove('selected'));drawAnswer();updateTrace()}
 function showWin(){wwFunny('win',true);wwSound('levelComplete');wwVisual('win','Semua kata berhasil ditemukan!');clearAutoNext();$('dialogtitle').textContent='LEVEL '+(levelIndex+1)+' SELESAI!';$('dialogtext').textContent='Semua '+current().words.length+' kata berhasil ditemukan.';$('next').textContent=levelIndex===levels.length-1?'ULANGI DEMO':'LEVEL BERIKUTNYA';$('autoNextToggle').textContent='AUTO NEXT: '+(autoNextEnabled?'AKTIF':'NONAKTIF');$('overlay').style.display='flex';if(autoNextEnabled)scheduleAutoNext();}
 function clearAutoNext(){if(autoNextTimer){clearTimeout(autoNextTimer);autoNextTimer=null;}if(autoNextCountdown){clearInterval(autoNextCountdown);autoNextCountdown=null;}}
-function advanceLevel(){clearAutoNext();$('overlay').style.display='none';levelIndex=(levelIndex+1)%levels.length;wwSound('categoryChange');render();wwSaveSharedLevel().catch(()=>{$('status').textContent='Level berubah, tetapi gagal tersimpan ke cloud. Periksa internet.';});}
+function advanceLevel(){wwLevelTouched=true;clearAutoNext();$('overlay').style.display='none';levelIndex=(levelIndex+1)%levels.length;wwSound('categoryChange');render();wwSaveSharedLevel().catch(()=>{$('status').textContent='Level berubah, tetapi gagal tersimpan ke cloud. Periksa internet.';});}
 function scheduleAutoNext(){
  clearAutoNext();
  if(!autoNextEnabled)return;
@@ -306,7 +306,7 @@ $('next').onclick=advanceLevel;
 $('resetLevelBtn').onclick=async()=>{
  const button=$('resetLevelBtn');
  if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres ini akan berlaku di Samsung dan Redmi.'))return;
- button.disabled=true;button.textContent='MENYIMPAN RESET…';
+ wwLevelTouched=true;button.disabled=true;button.textContent='MENYIMPAN RESET…';
  try{
   await wwSaveSharedLevel(0);
   clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
