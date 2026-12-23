@@ -30,9 +30,9 @@ for (const ref of refs) {
 }
 
 assert.match(html, /kind==='correct'\|\|kind==='wrong'/, 'correct and wrong answers must use the short bell cue');
-assert.match(html, /f:1318\\.5,t:0.*f:1760,t:\\.105/s, 'correct answer must use a short double notification chime');
-assert.match(html, /f:659\\.3,t:0/, 'wrong answer must use a distinct lower notification chime');
-assert.match(html, /duration=kind==='correct'\\?\\.34:\\.30/, 'answer chime must remain short');
+assert.match(html, /f:1318\.5,t:0.*f:1760,t:\.105/s, 'correct answer must use a short double notification chime');
+assert.match(html, /f:659\.3,t:0/, 'wrong answer must use a distinct lower notification chime');
+assert.match(html, /duration=kind==='correct'\?\.34:\.30/, 'answer chime must remain short');
 assert.match(brain, /Math\.max\(4500,cooldowns\[kind\]\?\?5000\)/, 'HOST LIVE must retain a minimum 4.5 second global cooldown');
 assert.match(html, /now-wwSpeechLast<1800/, 'funny voice cooldown must remain 1.8 seconds');
 assert.match(html, /},25000\)/, 'TTS watchdog must remain 25 seconds');
