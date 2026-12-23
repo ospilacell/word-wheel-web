@@ -45,6 +45,7 @@ assert.match(html, /wwSound\('gift'\);if\(total>=1000\)wwSound\('bonus'\)/, 'off
 assert.match(html, /function wwUnlockAudio\(\)[\s\S]*?wwAudio\.resume\(\)/, 'audio context must be resumed from a user gesture');
 assert.match(html, /wwUnlockAudio\(\);wwSound\('gift'\)/, 'offline gift simulation must unlock Web Audio before queueing cues');
 assert.match(html, /wwVisual\('gift',detail,total,simulatedEvent\);wwHostSpeak\('gift',sample\.who\)/, 'offline gift simulation must invoke HOST LIVE TTS');
+assert.doesNotMatch(html, /who:'[^']*DEMO/i, 'offline gift viewer labels must not inject the word DEMO into spoken HOST lines');
 assert.match(html, /wwQueueSpeech\(phrase,'host',kind\);[\s\S]*?wwHostAIRequest\(kind,who\)\.catch/, 'local HOST speech must be queued before optional Groq request');
 
 function makeQueueHarness() {
