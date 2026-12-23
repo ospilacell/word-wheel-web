@@ -3,6 +3,29 @@ const MAX_BODY_BYTES = 6000;
 const MAX_COMMENT_CHARS = 500;
 const ALLOWED_EVENTS = new Set(["gift", "follow", "join", "share", "comment"]);
 
+// Best-effort per-isolate guardrail: deliberately generous so normal LIVE bursts are unaffected.
+// This is not a global quota; Cloudflare isolate restarts reset the in-memory buckets.
+const RATE_LIMIT_WINDOW_MS = 60_000;
+const RATE_LIMIT_MAX = 30;
+const requestBuckets = new Map();
+
+function allowRequest(ip, now = Date.now()) {
+  if (!ip) return true; // Cloudflare normally supplies this header; fail open if unavailable.
+  let bucket = requestBuckets.get(ip);
+  if (!bucket || now - bucket.startedAt >= RATE_LIMIT_WINDOW_MS) {
+    bucket = {startedAt: now, count: 0};
+    requestBuckets.set(ip, bucket);
+  }
+  // Keep this lightweight map bounded and discard expired entries opportunistically.
+  if (requestBuckets.size > 1000) {
+    for (const [key, value] of requestBuckets) {
+      if (now - value.startedAt >= RATE_LIMIT_WINDOW_MS) requestBuckets.delete(key);
+    }
+  }
+  bucket.count += 1;
+  return bucket.count <= RATE_LIMIT_MAX;
+}
+
 function corsHeaders(origin) {
   return {
     "Access-Control-Allow-Origin": origin === ALLOWED_ORIGIN ? ALLOWED_ORIGIN : "null",
@@ -24,6 +47,8 @@ export default {
     const url = new URL(request.url);
     if (url.pathname !== "/host-response") return json({error:"not_found"},404,cors);
     if (request.method !== "POST") return json({error:"method_not_allowed"},405,cors);
+    const clientIp = request.headers.get("CF-Connecting-IP") || "";
+    if (!allowRequest(clientIp)) return json({error:"rate_limited"},429,{...cors,"Retry-After":"60"});
     if (!env.GROQ_API_KEY) return json({error:"server_not_configured"},503,cors);
     const declared = Number(request.headers.get("Content-Length") || 0);
     if (declared > MAX_BODY_BYTES) return json({error:"request_too_large"},413,cors);
