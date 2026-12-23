@@ -48,7 +48,12 @@ export default {
     if (url.pathname !== "/host-response") return json({error:"not_found"},404,cors);
     if (request.method !== "POST") return json({error:"method_not_allowed"},405,cors);
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
-    if (!allowRequest(clientIp)) return json({error:"rate_limited"},429,{...cors,"Retry-After":"60"});
+    // Prefer Cloudflare's native per-location limiter when bound; retain the small
+    // in-memory guard as a compatibility fallback for local tests/development.
+    const rateDecision = env.HOST_RATE_LIMITER
+      ? await env.HOST_RATE_LIMITER.limit({key: clientIp || "unknown"})
+      : {success: allowRequest(clientIp)};
+    if (!rateDecision.success) return json({error:"rate_limited"},429,{...cors,"Retry-After":"60"});
     if (!env.GROQ_API_KEY) return json({error:"server_not_configured"},503,cors);
     const declared = Number(request.headers.get("Content-Length") || 0);
     if (declared > MAX_BODY_BYTES) return json({error:"request_too_large"},413,cors);
