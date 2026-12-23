@@ -28,4 +28,8 @@ assert.equal(sandbox.matchAnswer("apel!!! 🍎"), "APEL",
   "punctuation and emoji around an exact answer must be ignored");
 assert.equal(sandbox.matchAnswer("rumah kelUARGA!"), "KELUARGA",
   "matching must be case-insensitive and skip previously solved answers");
+assert.match(html, /wwApplySolvedAnswer\\(idx,word,'comment',msg,who\\)/,
+  "TikTok comments must use the shared answer-completion path");
+assert.match(html, /wwApplySolvedAnswer\\(idx,word,'manual'\\)/,
+  "manual wheel answers must use the same answer-completion path");
 console.log("Comment answer matcher tests: OK");
