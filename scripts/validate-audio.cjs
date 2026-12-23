@@ -53,8 +53,8 @@ assert.doesNotMatch(giftSamplesSource, /who:\s*'[^']*DEMO/i, 'offline gift HOST 
 assert.match(giftSamplesSource, /who:'PENONTON'/, 'first offline gift should use a clean viewer name');
 assert.match(giftSamplesSource, /who:'BOS BESAR'/, 'high-value offline gift should use a clean viewer name');
 assert.match(html, /const hostJobId='host-'\+\(\+\+wwHostSpeechJobSequence\)/, 'each HOST utterance must have a stable pending-queue identity');
-assert.match(html, /wwQueueSpeech\(phrase,'host',kind,hostJobId,true\)/, 'HOST should reserve a queue slot while waiting for Groq');
-assert.match(html, /if\(wwSpeechQueue\[0\]\.awaitingAI\)return/, 'speech playback must wait for the pending Groq reply at the queue head');
+assert.match(html, /wwQueueSpeech\(phrase,'host',kind,hostJobId,false\)/, 'HOST local fallback must be playable immediately without awaiting Groq');
+assert.doesNotMatch(html, /if\(wwSpeechQueue\[0\]\.awaitingAI\)return/, 'local HOST speech must never wait for Groq at the queue head');
 assert.match(html, /setTimeout\(\(\)=>controller\.abort\(\),10000\)/, 'Groq should get a practical response window before local fallback');
 assert.match(html, /wwHostAIRequest\(kind,who,comment,strategy\)/, 'HOST must request a Qwen response');
 assert.match(html, /wwApplyHostAIReply\(hostJobId,''\)/, 'failed Groq requests must release the local HOST fallback');
