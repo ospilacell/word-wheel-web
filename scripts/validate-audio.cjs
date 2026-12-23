@@ -49,7 +49,7 @@ const giftSamplesStart = html.indexOf('const samples=[', html.indexOf('wwLocalGi
 const giftSamplesEnd = html.indexOf('];', giftSamplesStart);
 assert.ok(giftSamplesStart >= 0 && giftSamplesEnd > giftSamplesStart, 'offline gift sample names must be present');
 const giftSamplesSource = html.slice(giftSamplesStart, giftSamplesEnd);
-assert.doesNotMatch(giftSamplesSource, /who:\s*'[^']*\\bDEMO\\b/i, 'offline gift HOST display names must not contain the word DEMO');
+assert.doesNotMatch(giftSamplesSource, /who:\s*'[^']*DEMO/i, 'offline gift HOST display names must not contain the word DEMO');
 assert.match(giftSamplesSource, /who:'PENONTON'/, 'first offline gift should use a clean viewer name');
 assert.match(giftSamplesSource, /who:'BOS BESAR'/, 'high-value offline gift should use a clean viewer name');
 assert.match(html, /const hostJobId='host-'\+\(\+\+wwHostSpeechJobSequence\)/, 'each HOST utterance must have a stable pending-queue identity');
