@@ -45,7 +45,22 @@ assert.match(html, /wwSound\('gift'\);if\(total>=1000\)wwSound\('bonus'\)/, 'off
 assert.match(html, /function wwUnlockAudio\(\)[\s\S]*?wwAudio\.resume\(\)/, 'audio context must be resumed from a user gesture');
 assert.match(html, /wwUnlockAudio\(\);wwSound\('gift'\)/, 'offline gift simulation must unlock Web Audio before queueing cues');
 assert.match(html, /wwVisual\('gift',detail,total,simulatedEvent\);wwHostSpeak\('gift',sample\.who\)/, 'offline gift simulation must invoke HOST LIVE TTS');
-assert.match(html, /wwQueueSpeech\(phrase,'host',kind\);[\s\S]*?wwHostAIRequest\(kind,who\)\.catch/, 'local HOST speech must be queued before optional Groq request');
+assert.match(html, /const hostJobId='host-'\+\(\+\+wwHostSpeechJobSequence\)/, 'each HOST utterance must have a stable pending-queue identity');
+assert.match(html, /wwQueueSpeech\(phrase,'host',kind,hostJobId\)/, 'local HOST fallback must enter the shared queue before optional Groq');
+assert.match(html, /if\(queued&&wwSpeechQueue\.some\(job=>job\.jobId===hostJobId\)\)/, 'Groq should only be requested while the local HOST line is still queued');
+assert.match(html, /wwHostAIRequest\(kind,who\)\.then\(aiText=>wwApplyHostAIReply\(hostJobId,aiText\)\)/, 'Qwen response must refine the pending HOST line rather than enqueue a second voice');
+assert.match(html, /function wwApplyHostAIReply\(jobId,aiText\)/, 'late AI response must update only an existing pending HOST job');
+const replyStart = html.indexOf('function wwApplyHostAIReply(');
+const replyEnd = html.indexOf('\nfunction wwFunny', replyStart);
+assert.ok(replyStart >= 0 && replyEnd > replyStart, 'pending HOST reply helper must be extractable for behavior testing');
+const replyContext = {wwSpeechQueue:[{jobId:'host-1',profile:'host',text:'local fallback'}]};
+vm.createContext(replyContext);
+new vm.Script(html.slice(replyStart, replyEnd) + '\nthis.applyHostAIReply=wwApplyHostAIReply;').runInContext(replyContext);
+assert.equal(replyContext.applyHostAIReply('host-1','Respons Qwen'), true, 'Qwen should replace a HOST line still waiting in the shared queue');
+assert.equal(replyContext.wwSpeechQueue[0].text, 'Respons Qwen', 'pending HOST line should contain the AI response');
+assert.equal(replyContext.applyHostAIReply('host-1','   '), false, 'empty AI response must preserve the local fallback');
+assert.equal(replyContext.applyHostAIReply('host-2','Late response'), false, 'late AI response must not create or replay a second utterance');
+assert.equal(replyContext.wwSpeechQueue.length, 1, 'AI refinement must never enqueue a duplicate HOST utterance');
 
 function makeQueueHarness() {
  const calls=[],audioInstances=[];let nextTimer=1;const timers=new Map();
