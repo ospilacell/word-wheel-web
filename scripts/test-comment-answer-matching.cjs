@@ -4,7 +4,8 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("function wwNormalizeAnswerToken(");
-const end = html.indexOf("\nfunction receiveLiveComment", start);
+const end = html.indexOf("
+function receiveLiveComment", start);
 assert.ok(start >= 0 && end > start, "comment answer matcher must exist");
 
 const sandbox = {
@@ -12,7 +13,8 @@ const sandbox = {
   found: new Set([0])
 };
 vm.createContext(sandbox);
-new vm.Script(html.slice(start, end) + "\nthis.matchAnswer = wwCommentAnswerWord;").runInContext(sandbox);
+new vm.Script(html.slice(start, end) + "
+this.matchAnswer = wwCommentAnswerWord;").runInContext(sandbox);
 
 assert.equal(sandbox.matchAnswer("RUMAH KELUARGA"), "KELUARGA",
   "a solved word earlier in a comment must not hide a later unsolved answer");
@@ -24,4 +26,8 @@ assert.equal(sandbox.matchAnswer("K A T A"), "KATA",
   "spaced single-letter answers must remain supported");
 assert.equal(sandbox.matchAnswer("halo semuanya"), "",
   "ordinary comments must not match a bank answer");
-assert.equal(sandbox.matchAnswer("apel!!! 🍎"), "APEL",\n  "punctuation and emoji around an exact answer must be ignored");\nassert.equal(sandbox.matchAnswer("rumah kelUARGA!"), "KELUARGA",\n  "matching must be case-insensitive and skip previously solved answers");\nconsole.log("Comment answer matcher tests: OK");
+assert.equal(sandbox.matchAnswer("apel!!! 🍎"), "APEL",
+  "punctuation and emoji around an exact answer must be ignored");
+assert.equal(sandbox.matchAnswer("rumah kelUARGA!"), "KELUARGA",
+  "matching must be case-insensitive and skip previously solved answers");
+console.log("Comment answer matcher tests: OK");
