@@ -210,18 +210,19 @@ function wwPlayNextSpeech(){
   wwSpeechWatchdog=setTimeout(()=>{if(finished)return;try{speechSynthesis.cancel();}catch(e){}finish();},25000);
  }catch(e){if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
 }
-function wwQueueSpeech(text,profile='game'){
+function wwQueueSpeech(text,profile='game',eventKind=''){
  if(!('speechSynthesis' in window)||!text)return false;
  if(wwSpeechQueue.some(job=>job.text===text&&job.profile===profile))return false;
  // Priority order: voice test > HOST LIVE > game hype > ordinary game chatter.
  const priority=job=>window.WWSmartHostBrain?window.WWSmartHostBrain.queuePriority(job):(job.profile==='test'?4:job.profile==='host'?3:job.profile==='hype'?2:1);
  const maxQueued=7;
  if(wwSpeechQueue.length>=maxQueued){
-  const disposable=wwSpeechQueue.findIndex(job=>priority(job)<(profile==='host'&&window.WWSmartHostBrain?100+window.WWSmartHostBrain.rank(arguments[2]||''):priority({profile})));
+  const incoming={profile,eventKind,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
+  const disposable=wwSpeechQueue.findIndex(job=>priority(job)<priority(incoming));
   if(disposable>=0)wwSpeechQueue.splice(disposable,1);
   else return false;
  }
- const eventKind=arguments[2]||'';const job={text,profile,eventKind,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
+ const job={text,profile,eventKind,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
  let insertAt=wwSpeechQueue.findIndex(queued=>priority(queued)<priority(job));
  if(insertAt<0)insertAt=wwSpeechQueue.length;
  wwSpeechQueue.splice(insertAt,0,job);
