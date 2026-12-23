@@ -11,6 +11,10 @@ assert.match(html,/function wwHostAIRequest\(kind,viewer,comment=\x27\x27,strate
 assert.match(html,/comment:kind===\x27comment\x27\?String\(comment\|\|\x27\x27\)\.slice\(0,500\):\x27\x27,strategy/,"browser sends the selected strategy with the event");
 assert.match(html,/const strategy=brain\?brain\.plan\(kind,/,"HOST derives event strategy from Smart Host Brain");
 assert.match(html,/wwHostAIRequest\(kind,who,comment,strategy\)/,"HOST forwards Brain strategy to Qwen");
+assert.match(brain.compose("intro"),/bermain tebak kata sambil membangun DudiFamily/);
+assert.match(brain.compose("gift",{viewer:"D-Fan"}),/DudiFamily terus tumbuh/);
+assert.match(brain.compose("comment",{viewer:"Ayu"}),/Komentarmu meramaikan DudiFamily/);
+assert.match(brain.compose("join",{viewer:"Ayu",returning:true}),/datang lagi/);
 const giftPlan=brain.plan("gift",{viewer:"D-Fan"});
 assert.match(giftPlan.mission,/DudiFamily/);
 assert.match(giftPlan.goal,/mengapresiasi/);
