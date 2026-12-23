@@ -40,6 +40,8 @@ assert.match(brain, /job\.profile==='test'\)return 1000/, 'voice test must remai
 assert.match(brain, /job\.profile==='host'\)return 100\+/, 'HOST LIVE must remain above hype and game speech');
 assert.match(brain, /job\.profile==='hype'\)return 50/, 'game hype must remain above ordinary game speech');
 assert.match(html, /window\.WWSmartHostBrain\.queuePriority/, 'shared speech queue must use Smart Host Brain priority decisions');
+assert.match(html, /\['correct','wrong','levelComplete','categoryChange','gift','bonus'\]\.includes\(kind\)/, 'offline gift and bonus cues must be admitted by the shared audio queue');
+assert.match(html, /wwSound\('gift'\);if\(total>=1000\)wwSound\('bonus'\)/, 'offline gift simulation must request gift and high-value bonus cues');
 
 function makeQueueHarness() {
  const calls=[],audioInstances=[];let nextTimer=1;const timers=new Map();
