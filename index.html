@@ -386,6 +386,23 @@ function updateLiveStats(){
 }
 
 
+const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
+async function wwHostAIRequest(kind,viewer){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),2800);
+ try{
+  const response=await fetch(WW_HOST_AI_ENDPOINT,{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({event:kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?'mengirim komentar':''}),
+   signal:controller.signal
+  });
+  if(!response.ok)return '';
+  const data=await response.json();
+  return typeof data.text==='string'?data.text.trim().slice(0,360):'';
+ }catch(e){return '';}
+ finally{clearTimeout(timeout);}
+}
 function wwHostSpeak(kind,name='',returning=false){
   try{
    if(!('speechSynthesis' in window))return false;
@@ -408,13 +425,14 @@ function wwHostSpeak(kind,name='',returning=false){
    const list=kind==='join'&&returning?lines.returningJoin:(lines[kind]||lines.intro);
    const choices=kind==='like'?list.filter(line=>line!==wwLikeLastPhrase):list;
    const phrase=choices[Math.floor(Math.random()*choices.length)]||list[0];
-   if(wwQueueSpeech(phrase,'host',kind)){
-    wwHostSpeechLast=now;
-    if(brain)brain.commit(kind,now);
-    if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
-    return true;
-   }
-   return false;
+   // AI HOST hanya menyusun kalimat; jika endpoint lambat/gagal, frasa lokal tetap dipakai.
+   wwHostAIRequest(kind,who).then(aiText=>{
+    wwQueueSpeech(aiText||phrase,'host',kind);
+   });
+   wwHostSpeechLast=now;
+   if(brain)brain.commit(kind,now);
+   if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
+   return true;
   }catch(e){return false;}
  }
  function wwHostReact(kind,message,guestName='',returning=false){
