@@ -5,6 +5,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const brain = fs.readFileSync(path.join(root, 'smart-host-brain.js'), 'utf8');
 const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)];
 assert.ok(scripts.length, 'index.html must contain an inline script');
 for (const [i, match] of scripts.entries()) {
@@ -32,10 +33,13 @@ assert.match(html, /kind==='correct'\|\|kind==='wrong'/, 'correct and wrong answ
 assert.match(html, /frequency=kind==='correct'\?880:440/, 'correct/wrong bell pitches must be distinct');
 assert.match(html, /\[\[1,\.16\],\[2\.01,\.052\],\[3\.02,\.018\]\]/, 'answer bell harmonics must be loud enough for mobile speakers');
 assert.match(html, /duration=kind==='correct'\?\.28:\.30/, 'answer bell must have a clearly audible short decay');
-assert.match(html, /now-wwHostSpeechLast<4500/, 'HOST LIVE cooldown must remain 4.5 seconds');
+assert.match(brain, /Math\.max\(4500,cooldowns\[kind\]\?\?5000\)/, 'HOST LIVE must retain a minimum 4.5 second global cooldown');
 assert.match(html, /now-wwSpeechLast<1800/, 'funny voice cooldown must remain 1.8 seconds');
 assert.match(html, /},25000\)/, 'TTS watchdog must remain 25 seconds');
-assert.match(html, /p==='test'\?4:p==='host'\?3:p==='hype'\?2:1/, 'speech priority order must remain unchanged');
+assert.match(brain, /job\.profile==='test'\)return 1000/, 'voice test must remain the highest speech priority');
+assert.match(brain, /job\.profile==='host'\)return 100\+/, 'HOST LIVE must remain above hype and game speech');
+assert.match(brain, /job\.profile==='hype'\)return 50/, 'game hype must remain above ordinary game speech');
+assert.match(html, /window\.WWSmartHostBrain\.queuePriority/, 'shared speech queue must use Smart Host Brain priority decisions');
 
 function makeQueueHarness() {
  const calls=[],audioInstances=[];let nextTimer=1;const timers=new Map();

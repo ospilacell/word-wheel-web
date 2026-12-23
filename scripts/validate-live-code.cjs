@@ -3,6 +3,9 @@ const vm = require("node:vm");
 const {spawnSync} = require("node:child_process");
 
 const html = fs.readFileSync("index.html", "utf8");
+const smartBrain = fs.readFileSync("smart-host-brain.js", "utf8");
+new vm.Script(smartBrain, {filename:"smart-host-brain.js"});
+
 const inlineScripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)]
   .map(match => match[1])
   .filter(source => source.trim());
@@ -15,4 +18,9 @@ if (bridgeCheck.status !== 0) {
   throw new Error(bridgeCheck.stderr || bridgeCheck.stdout || "Bridge syntax check failed");
 }
 
-console.log("LIVE game handler and bridge JavaScript syntax: OK");
+const brainTests = spawnSync(process.execPath, ["scripts/test-smart-host-brain.cjs"], {encoding:"utf8"});
+if (brainTests.status !== 0) {
+  throw new Error(brainTests.stderr || brainTests.stdout || "Smart Host Brain tests failed");
+}
+console.log(brainTests.stdout.trim());
+console.log("LIVE game handler, Smart Host Brain, and bridge JavaScript syntax: OK");
