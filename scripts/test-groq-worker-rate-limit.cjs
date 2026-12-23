@@ -6,6 +6,8 @@ const source = fs.readFileSync("cloudflare/groq-host-worker/worker.js", "utf8");
 const start = source.indexOf("const RATE_LIMIT_WINDOW_MS");
 const end = source.indexOf("function corsHeaders", start);
 assert.ok(start >= 0 && end > start, "lightweight rate limiter must exist");
+assert.match(source, /HOST_RATE_LIMITER\\.limit\\(\\{key: clientIp \\|\\| "unknown"\\}\\)/,
+  "deployed Worker should prefer the native Cloudflare rate-limit binding");
 
 const sandbox = new Map();
 vm.createContext(sandbox);
