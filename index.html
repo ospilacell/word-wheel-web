@@ -394,7 +394,7 @@ async function wwHostAIRequest(kind,viewer){
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({event:kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?'mengirim komentar':''}),
+   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?'mengirim komentar':''}),
    signal:controller.signal
   });
   if(!response.ok)return '';
