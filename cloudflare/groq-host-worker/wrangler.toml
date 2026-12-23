@@ -1,0 +1,6 @@
+name = "word-wheel-dudi-groq-host"
+main = "worker.js"
+compatibility_date = "2026-12-23"
+
+[vars]
+GROQ_MODEL = "qwen/qwen3.8-27b"
