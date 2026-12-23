@@ -4,3 +4,11 @@ compatibility_date = "2026-12-23"
 
 [vars]
 GROQ_MODEL = "qwen/qwen3.8-27b"
+
+[[ratelimits]]
+name = "HOST_RATE_LIMITER"
+namespace_id = "2026122301"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
