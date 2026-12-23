@@ -518,11 +518,11 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
  }
 }
 function wwNormalizeAnswerToken(value){
- return String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
+ return String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z]/g,'');
 }
 function wwCommentAnswerWord(raw,includeFound=false){
  // Compare normalized whole tokens against the current level bank; ignore punctuation, emoji and accents.
- const tokens=String(raw||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toUpperCase().match(/[A-Z]+/g)||[];
+ const tokens=String(raw||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toUpperCase().match(/[A-Z]+/g)||[];
  if(!tokens.length)return '';
  const candidates=tokens.length>1&&tokens.every(token=>token.length===1)?[tokens.join(''),...tokens]:tokens;
  const words=current().words;
