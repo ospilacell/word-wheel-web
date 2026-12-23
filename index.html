@@ -218,7 +218,8 @@ function wwQueueSpeech(text,profile='game',eventKind=''){
  const maxQueued=7;
  if(wwSpeechQueue.length>=maxQueued){
   const incoming={profile,eventKind,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
-  const disposable=wwSpeechQueue.findIndex(job=>priority(job)<priority(incoming));
+  let disposable=-1;
+  for(let i=wwSpeechQueue.length-1;i>=0;i--){if(priority(wwSpeechQueue[i])<priority(incoming)){disposable=i;break;}}
   if(disposable>=0)wwSpeechQueue.splice(disposable,1);
   else return false;
  }
