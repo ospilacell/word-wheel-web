@@ -207,6 +207,8 @@ function wwHostEmote(emoji){
 function wwPlayNextSpeech(){
  if(wwSpeechBusy||wwSfxBusy)return;
  if(!wwSpeechQueue.length||!('speechSynthesis' in window)){wwPlayNextSfx();return;}
+ // Keep the highest-priority HOST job in place while its Groq reply is pending.
+ if(wwSpeechQueue[0].awaitingAI)return;
  const job=wwSpeechQueue.shift();wwSpeechBusy=true;wwSpeechCurrentProfile=job.profile||'game';
  try{
   const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
@@ -218,7 +220,7 @@ function wwPlayNextSpeech(){
   wwSpeechWatchdog=setTimeout(()=>{if(finished)return;try{speechSynthesis.cancel();}catch(e){}finish();},25000);
  }catch(e){if(wwSpeechWatchdog){clearTimeout(wwSpeechWatchdog);wwSpeechWatchdog=null;}wwSpeechBusy=false;wwSpeechCurrentProfile='idle';wwSetTalking(false);setTimeout(wwPlayNextSpeech,0);}
 }
-function wwQueueSpeech(text,profile='game',eventKind='',jobId=null){
+function wwQueueSpeech(text,profile='game',eventKind='',jobId=null,awaitingAI=false){
  if(!('speechSynthesis' in window)||!text)return false;
  if(wwSpeechQueue.some(job=>job.text===text&&job.profile===profile))return false;
  // Priority order: voice test > HOST LIVE > game hype > ordinary game chatter.
@@ -232,7 +234,7 @@ function wwQueueSpeech(text,profile='game',eventKind='',jobId=null){
   if(disposable>=0)wwSpeechQueue.splice(disposable,1);
   else return false;
  }
- const job={text,profile,eventKind,jobId,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
+ const job={text,profile,eventKind,jobId,awaitingAI,priority:window.WWSmartHostBrain?window.WWSmartHostBrain.rank(eventKind):0};
  let insertAt=wwSpeechQueue.findIndex(queued=>priority(queued)<priority(job));
  if(insertAt<0)insertAt=wwSpeechQueue.length;
  wwSpeechQueue.splice(insertAt,0,job);
@@ -240,10 +242,12 @@ function wwQueueSpeech(text,profile='game',eventKind='',jobId=null){
  return true;
 }
 function wwApplyHostAIReply(jobId,aiText){
- if(typeof aiText!=='string'||!aiText.trim())return false;
  const pending=wwSpeechQueue.find(job=>job.jobId===jobId&&job.profile==='host');
  if(!pending)return false;
- pending.text=aiText.trim().slice(0,360);
+ // Groq text replaces the local draft; empty/error responses release the local fallback.
+ if(typeof aiText==='string'&&aiText.trim())pending.text=aiText.trim().slice(0,360);
+ pending.awaitingAI=false;
+ wwPlayNextSpeech();
  return true;
 }
 function wwFunny(kind,force=false){
@@ -404,8 +408,8 @@ function updateLiveStats(){
 const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
 async function wwHostAIRequest(kind,viewer){
  const controller=new AbortController();
- // Keep cloud AI optional: if Groq is slow or unavailable, local HOST fallback resumes quickly.
- const timeout=setTimeout(()=>controller.abort(),900);
+ // Give the free Groq endpoint enough time to return a real HOST line before local fallback.
+ const timeout=setTimeout(()=>controller.abort(),3200);
  try{
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
@@ -445,13 +449,14 @@ function wwHostSpeak(kind,name='',returning=false){
    wwHostSpeechLast=now;
    if(brain)brain.commit(kind,now);
    if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
-   // Local HOST speech is queued immediately; Groq must never block or silence it.
+   // Reserve the HOST priority slot first, but wait briefly for Qwen before speaking.
+   // This makes Groq's reply audible instead of racing an already-started local utterance.
    const hostJobId='host-'+(++wwHostSpeechJobSequence);
-   const queued=wwQueueSpeech(phrase,'host',kind,hostJobId);
-   // Use Qwen only to refine a HOST line that is still waiting in the shared queue.
-   // If local speech has already started, discard the late AI reply: never speak twice.
+   const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,true);
    if(queued&&wwSpeechQueue.some(job=>job.jobId===hostJobId)){
-    wwHostAIRequest(kind,who).then(aiText=>wwApplyHostAIReply(hostJobId,aiText)).catch(()=>{});
+    wwHostAIRequest(kind,who)
+     .then(aiText=>wwApplyHostAIReply(hostJobId,aiText))
+     .catch(()=>wwApplyHostAIReply(hostJobId,''));
    }
    return true;
   }catch(e){return false;}
