@@ -431,13 +431,22 @@ function wwHostSpeak(kind,name='',returning=false){
   wwHostSpeak(kind,guestName,returning);
  }
 }
+function wwCommentAnswerWord(raw){
+ // Match an exact answer token inside natural comments, not only comments containing the answer alone.
+ // NFD removes accents; A-Z matches the alphabet used by the wheel and question bank.
+ const tokens=String(raw||'').toUpperCase().match(/[A-Z]+/g)||[];
+ if(!tokens.length)return '';
+ const candidates=tokens.length>1&&tokens.every(token=>token.length===1)?[tokens.join(''),...tokens]:tokens;
+ const words=current().words;
+ return candidates.find(candidate=>words.some(item=>item.w===candidate))||'';
+}
 function receiveLiveComment(msg){
  if(msg.type==='status'){liveStatus('Status LIVE: '+msg.status+(msg.username?' @'+msg.username:''));addLiveEvent('Status: '+msg.status);return;}
  const who=String(msg.nickname||'Penonton');
  if(msg.type==='comment'){
-  const rawComment=String(msg.comment??msg.content??'').trim();if(!rawComment)return;
-  // FAST PATH: match and lock correct answers before comment-feed and HOST reaction work.
-  const word=rawComment.toUpperCase().replace(/[^A-Z]/g,'');
+  const rawComment=String(msg.comment??msg.content??msg.text??msg.message??'').trim();if(!rawComment)return;
+  // FAST PATH: extract an exact bank word and lock it synchronously before any UI, score, or HOST work.
+  const word=wwCommentAnswerWord(rawComment);
   const idx=current().words.findIndex((s,i)=>s.w===word&&!found.has(i));
   liveEventStats.comments++;
   if(idx>=0){
