@@ -481,7 +481,7 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    };
    const list=kind==='join'&&returning?lines.returningJoin:(lines[kind]||lines.intro);
    const choices=kind==='like'?list.filter(line=>line!==wwLikeLastPhrase):list;
-   const phrase=choices[Math.floor(Math.random()*choices.length)]||list[0];
+   const phrase=brain?brain.compose(kind,{viewer:who,comment,returning}):(choices[Math.floor(Math.random()*choices.length)]||list[0]);
    // AI HOST hanya menyusun kalimat; jika endpoint lambat/gagal, frasa lokal tetap dipakai.
    wwHostSpeechLast=now;
    if(brain)brain.commit(kind,now);
