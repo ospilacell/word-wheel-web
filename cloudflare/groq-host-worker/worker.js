@@ -1,7 +1,7 @@
 const ALLOWED_ORIGIN = "https://ospilacell.github.io";
 const MAX_BODY_BYTES = 6000;
 const MAX_COMMENT_CHARS = 500;
-const ALLOWED_EVENTS = new Set(["intro", "gift", "follow", "join", "share", "comment", "like"]);
+const ALLOWED_EVENTS = new Set(["gift", "follow", "join", "share", "comment"]);
 
 function corsHeaders(origin) {
   return {
