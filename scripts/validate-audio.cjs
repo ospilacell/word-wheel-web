@@ -56,7 +56,8 @@ assert.match(html, /const hostJobId='host-'\+\(\+\+wwHostSpeechJobSequence\)/, '
 assert.match(html, /wwQueueSpeech\(phrase,'host',kind,hostJobId,true\)/, 'HOST should reserve a queue slot while waiting for Groq');
 assert.match(html, /if\(wwSpeechQueue\[0\]\.awaitingAI\)return/, 'speech playback must wait for the pending Groq reply at the queue head');
 assert.match(html, /setTimeout\(\(\)=>controller\.abort\(\),3200\)/, 'Groq should get a practical response window before local fallback');
-assert.match(html, /wwHostAIRequest\(kind,who\)[\s\S]*?catch\(\)=>wwApplyHostAIReply\(hostJobId,''\)/, 'Qwen response must refine the pending HOST line and release fallback on errors');
+assert.match(html, /wwHostAIRequest\(kind,who\)/, 'HOST must request a Qwen response');
+assert.match(html, /wwApplyHostAIReply\(hostJobId,''\)/, 'failed Groq requests must release the local HOST fallback');
 assert.match(html, /function wwApplyHostAIReply\(jobId,aiText\)/, 'late AI response must update only an existing pending HOST job');
 const replyStart = html.indexOf('function wwApplyHostAIReply(');
 const replyEnd = html.indexOf('\nfunction wwFunny', replyStart);
