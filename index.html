@@ -443,15 +443,15 @@ function updateLiveStats(){
 
 
 const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
-async function wwHostAIRequest(kind,viewer){
+async function wwHostAIRequest(kind,viewer,comment=''){
  const controller=new AbortController();
  // Give the free Groq endpoint enough time to return a real HOST line before local fallback.
- const timeout=setTimeout(()=>controller.abort(),3200);
+ const timeout=setTimeout(()=>controller.abort(),10000);
  try{
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?'mengirim komentar':''}),
+   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?String(comment||'').slice(0,500):''}),
    signal:controller.signal
   });
   if(!response.ok)return '';
@@ -460,7 +460,7 @@ async function wwHostAIRequest(kind,viewer){
  }catch(e){return '';}
  finally{clearTimeout(timeout);}
 }
-function wwHostSpeak(kind,name='',returning=false){
+function wwHostSpeak(kind,name='',returning=false,comment=''){
   try{
    if(!('speechSynthesis' in window))return false;
    const now=Date.now();
@@ -491,14 +491,14 @@ function wwHostSpeak(kind,name='',returning=false){
    const hostJobId='host-'+(++wwHostSpeechJobSequence);
    const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,true);
    if(queued&&wwSpeechQueue.some(job=>job.jobId===hostJobId)){
-    wwHostAIRequest(kind,who)
+    wwHostAIRequest(kind,who,comment)
      .then(aiText=>wwApplyHostAIReply(hostJobId,aiText))
      .catch(()=>wwApplyHostAIReply(hostJobId,''));
    }
    return true;
   }catch(e){return false;}
  }
- function wwHostReact(kind,message,guestName='',returning=false){
+ function wwHostReact(kind,message,guestName='',returning=false,comment=''){
  // Reaksi lokal untuk setiap jenis event; tidak menambah atau mengubah variasi suara HOST LIVE.
  const reactions={
   join:['👋','Selamat datang di DudiFamily!'],
@@ -514,7 +514,7 @@ function wwHostSpeak(kind,name='',returning=false){
  wwHostEmote(item[0]);
  wwVisual('test',message||item[1]);
  if(kind==='join'||kind==='follow'||kind==='share'||kind==='comment'||kind==='gift'){
-  wwHostSpeak(kind,guestName,returning);
+  wwHostSpeak(kind,guestName,returning,comment);
  }
 }
 function wwCommentAnswerWord(raw,includeFound=false){
@@ -546,12 +546,12 @@ function receiveLiveComment(msg){
    updateLiveStats();
    liveStatus('🎉 '+who+' menjawab '+word+' dengan benar!');
    addLiveEvent('🏆 '+who+' benar: '+word);
-   wwHostReact('comment',who+' mengirim komentar!',who);
+   wwHostReact('comment',who+' mengirim komentar!',who,false,rawComment);
    if(found.size===current().words.length)setTimeout(showWin,450);
    return;
   }
   updateLiveStats();addLiveEvent('💬 '+who+': '+rawComment);
-  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who);
+  liveStatus('💬 '+who+': '+rawComment);wwHostReact('comment',who+' mengirim komentar!',who,false,rawComment);
   const alreadyWord=wwCommentAnswerWord(rawComment,true);
   const alreadyIdx=current().words.findIndex((s,i)=>s.w===alreadyWord&&found.has(i));
   if(alreadyIdx>=0){wwHostEmote('🤪');wwVisual('wrong',who+' mengirim kata yang sudah ditemukan.');$('status').textContent='Kata '+alreadyWord+' sudah ditemukan.';}
