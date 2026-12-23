@@ -3,12 +3,12 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 
 const html = fs.readFileSync("index.html", "utf8");
-const start = html.indexOf("function wwCommentAnswerWord(");
+const start = html.indexOf("function wwNormalizeAnswerToken(");
 const end = html.indexOf("\nfunction receiveLiveComment", start);
 assert.ok(start >= 0 && end > start, "comment answer matcher must exist");
 
 const sandbox = {
-  current: () => ({ words: [{w:"RUMAH"}, {w:"KELUARGA"}, {w:"KATA"}] }),
+  current: () => ({ words: [{w:"RUMAH"}, {w:"KELUARGA"}, {w:"KATA"}, {w:"APEL"}] }),
   found: new Set([0])
 };
 vm.createContext(sandbox);
@@ -24,4 +24,4 @@ assert.equal(sandbox.matchAnswer("K A T A"), "KATA",
   "spaced single-letter answers must remain supported");
 assert.equal(sandbox.matchAnswer("halo semuanya"), "",
   "ordinary comments must not match a bank answer");
-console.log("Comment answer matcher tests: OK");
+assert.equal(sandbox.matchAnswer("apel!!! 🍎"), "APEL",\n  "punctuation and emoji around an exact answer must be ignored");\nassert.equal(sandbox.matchAnswer("rumah kelUARGA!"), "KELUARGA",\n  "matching must be case-insensitive and skip previously solved answers");\nconsole.log("Comment answer matcher tests: OK");
