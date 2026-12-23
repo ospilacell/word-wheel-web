@@ -341,7 +341,7 @@ $('localGiftSimBtn').onclick=()=>{
  const total=sample.diamonds*sample.combo;
  const detail=sample.who+' mengirim '+sample.name+'! • '+total.toLocaleString('id-ID')+' diamond'+(sample.combo>1?' • COMBO x'+sample.combo:'');
  const simulatedEvent={giftId:sample.giftId,giftName:sample.name,effectId:sample.effectId||'',diamondCount:sample.diamonds,repeatCount:sample.combo,repeatEnd:true};
- wwSound('gift');if(total>=1000)wwSound('bonus');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);
+ wwSound('gift');if(total>=1000)wwSound('bonus');wwHostEmote('🎁');wwHostGiftBurst(total);wwVisual('gift',detail,total,simulatedEvent);wwHostSpeak('gift',sample.who);
  liveEventStats.gifts++;liveEventStats.diamonds+=total;updateLiveStats();
  const idLabel=sample.giftId?'ID '+sample.giftId:'ID tidak tersedia — fallback aktif';
  addLiveEvent('🧪 SIMULASI: '+sample.who+' kirim '+sample.name+' (+'+total.toLocaleString('id-ID')+' diamond; '+idLabel+')');
