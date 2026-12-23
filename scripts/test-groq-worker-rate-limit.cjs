@@ -6,6 +6,10 @@ const source = fs.readFileSync("cloudflare/groq-host-worker/worker.js", "utf8");
 const start = source.indexOf("const RATE_LIMIT_WINDOW_MS");
 const end = source.indexOf("function corsHeaders", start);
 assert.ok(start >= 0 && end > start, "lightweight rate limiter must exist");
+assert.match(source,/Misi tetap: menarik penonton baru[\s\S]*membuat penonton ingin kembali/,"Qwen system prompt must retain the DudiFamily mission");
+assert.match(source,/const strategy = payload\?\.strategy[\s\S]*const goal = String\(strategy\.goal/,"Worker must parse bounded strategy fields");
+assert.match(source,/const nextStep = String\(strategy\.cta[\s\S]*Use goal and CTA yang diberikan sebagai arah utama/,"Qwen must be instructed to follow the Brain goal and CTA");
+assert.match(source,/JSON\.stringify\(\{event,viewer,comment,goal,nextStep\}\)/,"Worker must pass the Brain strategy into the Qwen user context");
 
 const sandbox = new Map();
 vm.createContext(sandbox);
