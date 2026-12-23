@@ -389,7 +389,8 @@ function updateLiveStats(){
 const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
 async function wwHostAIRequest(kind,viewer){
  const controller=new AbortController();
- const timeout=setTimeout(()=>controller.abort(),2800);
+ // Keep cloud AI optional: if Groq is slow or unavailable, local HOST fallback resumes quickly.
+ const timeout=setTimeout(()=>controller.abort(),900);
  try{
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
