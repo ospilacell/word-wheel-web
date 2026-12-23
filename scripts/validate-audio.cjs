@@ -42,6 +42,10 @@ assert.match(brain, /job\.profile==='hype'\)return 50/, 'game hype must remain a
 assert.match(html, /window\.WWSmartHostBrain\.queuePriority/, 'shared speech queue must use Smart Host Brain priority decisions');
 assert.match(html, /\['correct','wrong','levelComplete','categoryChange','gift','bonus'\]\.includes\(kind\)/, 'offline gift and bonus cues must be admitted by the shared audio queue');
 assert.match(html, /wwSound\('gift'\);if\(total>=1000\)wwSound\('bonus'\)/, 'offline gift simulation must request gift and high-value bonus cues');
+assert.match(html, /function wwUnlockAudio\(\)[\s\S]*?wwAudio\.resume\(\)/, 'audio context must be resumed from a user gesture');
+assert.match(html, /wwUnlockAudio\(\);wwSound\('gift'\)/, 'offline gift simulation must unlock Web Audio before queueing cues');
+assert.match(html, /gift:\[\[73,\.2,'sawtooth',0\]/, 'offline gift must have a local synthesized audio pattern');
+assert.match(html, /bonus:\[\[65,\.28,'sawtooth',0\]/, 'offline high-value bonus must have a local synthesized audio pattern');
 
 function makeQueueHarness() {
  const calls=[],audioInstances=[];let nextTimer=1;const timers=new Map();
