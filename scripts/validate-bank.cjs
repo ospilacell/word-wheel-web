@@ -47,5 +47,8 @@ for (const [index, level] of bank.levels.entries()) {
     });
   }
 }
-if (totalAnswerSlots > 999) throw new Error('Answer bank exceeds 999 entries: ' + totalAnswerSlots);
-console.log('Question bank OK: ' + bank.levels.length + ' levels and ' + totalAnswerSlots + ' unique answers validated.');
+if (totalAnswerSlots !== 600) throw new Error('Expected exactly 600 unique answers; found ' + totalAnswerSlots);
+for (const [index, level] of bank.levels.entries()) {
+  if (level.words.length !== 3) throw new Error('Level ' + (index + 1) + ': expected exactly 3 answers; found ' + level.words.length);
+}
+console.log('Question bank OK: ' + bank.levels.length + ' levels and exactly ' + totalAnswerSlots + ' globally unique answers validated.');
