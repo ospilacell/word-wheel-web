@@ -4,8 +4,7 @@ const vm = require("node:vm");
 
 const html = fs.readFileSync("index.html", "utf8");
 const start = html.indexOf("function wwNormalizeAnswerToken(");
-const end = html.indexOf("
-function receiveLiveComment", start);
+const end = html.indexOf("function receiveLiveComment", start);
 assert.ok(start >= 0 && end > start, "comment answer matcher must exist");
 
 const sandbox = {
@@ -13,8 +12,7 @@ const sandbox = {
   found: new Set([0])
 };
 vm.createContext(sandbox);
-new vm.Script(html.slice(start, end) + "
-this.matchAnswer = wwCommentAnswerWord;").runInContext(sandbox);
+new vm.Script(html.slice(start, end) + String.fromCharCode(10) + "this.matchAnswer = wwCommentAnswerWord;").runInContext(sandbox);
 
 assert.equal(sandbox.matchAnswer("RUMAH KELUARGA"), "KELUARGA",
   "a solved word earlier in a comment must not hide a later unsolved answer");
