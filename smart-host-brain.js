@@ -1,6 +1,17 @@
 /* Smart Host Brain: deterministic, lightweight event arbitration for mobile LIVE. */
 (function(root){
  'use strict';
+ const mission='Membangun DudiFamily: membuat penonton baru tertarik, mengajak mereka bermain tebak kata, memperkuat interaksi komunitas, mendorong follow dan Fan Club secara wajar, serta membuat penonton ingin kembali.';
+ const strategies={
+  intro:{goal:'menarik penonton baru dan menjelaskan permainan',cta:'ajak penonton ikut menebak kata dan follow bila menikmati LIVE'},
+  join:{goal:'membuat penonton baru merasa disambut dan segera ikut bermain',cta:'ajak menyebut tebakan melalui komentar'},
+  follow:{goal:'menguatkan hubungan dengan anggota baru komunitas',cta:'ucapkan terima kasih dan ajak ikut permainan'},
+  share:{goal:'memperluas jangkauan DudiFamily',cta:'apresiasi share dan sambut teman yang datang'},
+  comment:{goal:'membangun percakapan yang relevan dan mengarahkan ke permainan',cta:'tanggapi isi komentar singkat lalu ajak ikut tebak kata'},
+  gift:{goal:'mengapresiasi dukungan tanpa mengalihkan fokus dari permainan',cta:'ucapkan terima kasih dengan hangat lalu ajak lanjut bermain'},
+  like:{goal:'mengapresiasi dukungan dan menjaga suasana LIVE',cta:'ajak tap-tap layar secara santai tanpa mengulang terus-menerus'}
+ };
+ function plan(kind,context={}){const item=strategies[kind]||strategies.intro;return {mission,goal:item.goal,cta:item.cta,viewer:String(context.viewer||'').slice(0,40),comment:kind==='comment'?String(context.comment||'').slice(0,240):'',returning:!!context.returning};}
  const ranks={intro:90,gift:85,follow:75,join:65,share:55,comment:25,like:15};
  const cooldowns={intro:0,gift:2500,follow:6000,join:5000,share:6000,comment:12000,like:12000};
  const lastAccepted=new Map();
@@ -24,5 +35,5 @@
   return 10;
  }
  function reset(){lastAccepted.clear();lastAnyAccepted=0;}
- root.WWSmartHostBrain={decide,commit,rank,queuePriority,reset};
+ root.WWSmartHostBrain={decide,commit,rank,queuePriority,plan,reset};
 })(typeof window!=='undefined'?window:globalThis);
