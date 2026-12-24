@@ -30,6 +30,8 @@ jobs:
         run: node scripts/test-comment-answer-matching.cjs
       - name: Test lightweight Groq Worker rate limit
         run: node scripts/test-groq-worker-rate-limit.cjs
+      - name: Test Groq HOST queued refinement and Brain context
+        run: node scripts/test-groq-host-queued-refinement.cjs
       - name: Test LIVE WebSocket reconnect guardrails
         run: node scripts/test-live-websocket-reconnect.cjs
       - name: Test TikTok upstream reconnect guardrails
