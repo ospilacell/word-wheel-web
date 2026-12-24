@@ -1,6 +1,6 @@
 import express from "express";
 import { WebSocketServer, WebSocket } from "ws";
-import { TikTokLiveConnection, WebcastEvent } from "tiktok-live-connector";
+import { TikTokLiveConnection, WebcastEvent, ControlEvent } from "tiktok-live-connector";
 
 const app = express();
 // GitHub Pages frontend may call this API from a different origin.
@@ -300,7 +300,7 @@ app.post("/connect", async (req,res) => {
       lastError = "stream_ended";
       broadcast({type:"status",status:liveStatus,username:liveHandle,error:lastError});
     });
-    conn.on(WebcastEvent.DISCONNECTED, () => {
+    conn.on(ControlEvent.DISCONNECTED, () => {
       if (!isCurrent()) return;
       liveStatus = "disconnected";
       broadcast({type:"status",status:liveStatus,username:liveHandle});
