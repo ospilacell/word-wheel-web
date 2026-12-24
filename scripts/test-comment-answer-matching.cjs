@@ -32,4 +32,34 @@ assert.match(html, /wwApplySolvedAnswer\(idx,word,'comment',msg,who\)/,
   "TikTok comments must use the shared answer-completion path");
 assert.match(html, /wwApplySolvedAnswer\(idx,word,'manual'\)/,
   "manual wheel answers must use the same answer-completion path");
-console.log("Comment answer matcher tests: OK");
+
+const applyStart = html.indexOf("function wwApplySolvedAnswer(");
+const applyEnd = html.indexOf("function receiveLiveComment", applyStart);
+assert.ok(applyStart >= 0 && applyEnd > applyStart, "shared answer completion function must exist");
+const applySandbox = {
+  current: () => ({words:[{w:"RUMAH"},{w:"KELUARGA"}]}),
+  found:new Set(),
+  xp:0, coins:0,
+  awardCount:0, boardDraws:0, statUpdates:0,
+  awardEventPoints(){this.awardCount++;},
+  $:() => ({textContent:"",style:{}}),
+  drawBoard(){this.boardDraws++;},
+  updateLiveStats(){this.statUpdates++;}
+};
+vm.createContext(applySandbox);
+new vm.Script("let xp=0,coins=0; " + html.slice(applyStart,applyEnd) +
+  String.fromCharCode(10) +
+  "this.applySolved=wwApplySolvedAnswer; this.found=found;").runInContext(applySandbox);
+assert.equal(applySandbox.applySolved(0,"RUMAH","comment",{},"D-Fan"), true,
+  "the first correct comment must be accepted");
+assert.equal(applySandbox.applySolved(0,"RUMAH","comment",{},"Penonton lain"), false,
+  "a later duplicate comment must not overwrite the first accepted answer");
+assert.equal(applySandbox.found.size, 1, "the solved answer must be locked exactly once");
+assert.equal(applySandbox.awardCount, 1, "comment points must only be awarded once");
+assert.equal(applySandbox.boardDraws, 1, "the board must redraw once for the accepted answer");
+assert.match(html, /if\(idx>=0&&wwApplySolvedAnswer\(idx,word,'comment',msg,who\)\)/,
+  "only a newly accepted correct comment may trigger the correct-answer branch");
+assert.doesNotMatch(html, /wwFunny\('wrong'\)[^\n]*source==='comment'/,
+  "comment answer matching must not play the wrong-answer effect for a valid accepted answer");
+
+console.log("Comment answer matcher and duplicate-lock tests: OK");
