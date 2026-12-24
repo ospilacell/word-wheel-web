@@ -316,12 +316,13 @@ app.post("/connect", async (req,res) => {
     res.json({ok:true,status:liveStatus,username:liveHandle});
   } catch (e) {
     const message = String(e.message || e).slice(0,180);
-    if (generation === liveGeneration && live === conn && !liveStreamEnded) {
+    if (generation === liveGeneration && live && !liveStreamEnded) {
+      const failedConnection = live;
       lastError = message;
       liveStatus = "error";
       broadcast({type:"status",status:liveStatus,username:liveHandle,error:message});
       // connect() may reject before the connector emits DISCONNECTED.
-      scheduleLiveReconnect(conn, generation);
+      scheduleLiveReconnect(failedConnection, generation);
     }
     res.status(502).json({error:message});
   }
