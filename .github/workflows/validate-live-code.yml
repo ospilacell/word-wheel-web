@@ -18,6 +18,10 @@ jobs:
         run: node scripts/validate-live-code.cjs
       - name: Validate Groq Worker module syntax
         run: node --input-type=module --check < cloudflare/groq-host-worker/worker.js
+      - name: Validate 200-level unique question bank
+        run: node scripts/validate-bank.cjs
+      - name: Validate shared level-sync Worker syntax
+        run: node --input-type=module --check < workers/level-sync.js
       - name: Test fast comment answer matching
         run: node scripts/test-comment-answer-matching.cjs
       - name: Test lightweight Groq Worker rate limit
