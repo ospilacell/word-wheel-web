@@ -24,3 +24,5 @@ jobs:
         run: node scripts/test-groq-worker-rate-limit.cjs
       - name: Test LIVE WebSocket reconnect guardrails
         run: node scripts/test-live-websocket-reconnect.cjs
+      - name: Test TikTok upstream reconnect guardrails
+        run: node scripts/test-bridge-upstream-reconnect.cjs
