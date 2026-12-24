@@ -41,10 +41,10 @@ const applySandbox = {
   found:new Set(),
   xp:0, coins:0,
   awardCount:0, boardDraws:0, statUpdates:0,
-  awardEventPoints(){this.awardCount++;},
+  awardEventPoints:() => {applySandbox.awardCount++;},
   $:() => ({textContent:"",style:{}}),
-  drawBoard(){this.boardDraws++;},
-  updateLiveStats(){this.statUpdates++;}
+  drawBoard:() => {applySandbox.boardDraws++;},
+  updateLiveStats:() => {applySandbox.statUpdates++;}
 };
 vm.createContext(applySandbox);
 new vm.Script("let xp=0,coins=0; " + html.slice(applyStart,applyEnd) +
