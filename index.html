@@ -332,7 +332,57 @@ $('reveal').onclick=()=>{wwSound('hint');if(coins<100){$('status').textContent='
 render();addEventListener('resize',drawWheel);wwLoadSharedLevel();
 
 let liveSocket=null,liveHeartbeat=null;
+let liveReconnectTimer=null,liveReconnectAttempts=0,liveManualDisconnect=false;
+let liveConnectionContext=null,liveBridgeConnected=false,liveLastPong=0;
 let wsAuditSocket=null;
+const LIVE_RECONNECT_MAX_DELAY=30000;
+function liveClearHeartbeat(){if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}}
+function liveScheduleReconnect(){
+ if(liveManualDisconnect||!liveBridgeConnected||!liveConnectionContext||liveReconnectTimer)return;
+ const delay=Math.min(LIVE_RECONNECT_MAX_DELAY,1000*Math.pow(2,Math.min(liveReconnectAttempts,5)));
+ liveReconnectAttempts++;
+ liveStatus('WebSocket terputus. Mencoba sambung ulang dalam '+Math.ceil(delay/1000)+' detik…');
+ liveReconnectTimer=setTimeout(()=>{
+  liveReconnectTimer=null;
+  if(!liveManualDisconnect&&liveBridgeConnected&&liveConnectionContext)liveOpenSocket(false);
+ },delay);
+}
+function liveOpenSocket(connectBridge){
+ const context=liveConnectionContext;
+ if(!context||liveManualDisconnect)return;
+ let socket;
+ try{socket=new WebSocket(context.base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(context.token));}
+ catch(err){liveStatus('Gagal membuka WebSocket: '+err.message);liveScheduleReconnect();return;}
+ liveSocket=socket;
+ socket.onmessage=e=>{
+  if(liveSocket!==socket)return;
+  try{const message=JSON.parse(e.data);if(message?.type==='pong'){liveLastPong=Date.now();return;}receiveLiveComment(message);}catch{}
+ };
+ socket.onopen=async()=>{
+  if(liveSocket!==socket)return;
+  liveReconnectAttempts=0;liveLastPong=Date.now();
+  liveClearHeartbeat();
+  liveHeartbeat=setInterval(()=>{
+   if(liveSocket!==socket||socket.readyState!==WebSocket.OPEN)return;
+   if(Date.now()-liveLastPong>55000){try{socket.close();}catch{}return;}
+   try{socket.send('ping');}catch{try{socket.close();}catch{}}
+  },20000);
+  if(connectBridge){
+   try{
+    const r=await fetch(context.base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+context.token},body:JSON.stringify({username:context.username})});
+    const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');
+    if(liveSocket===socket&&!liveManualDisconnect){liveBridgeConnected=true;liveStatus('Permintaan koneksi LIVE dikirim.');}
+   }catch(err){if(liveSocket===socket){liveStatus('Gagal: '+err.message);socket.close();}}
+  }else if(liveSocket===socket)liveStatus('WebSocket tersambung kembali.');
+ };
+ socket.onerror=()=>{if(liveSocket===socket)liveStatus('Koneksi gagal. Mencoba sambung ulang…');};
+ socket.onclose=()=>{
+  if(liveSocket!==socket)return;
+  liveClearHeartbeat();liveSocket=null;
+  if(liveBridgeConnected&&!liveManualDisconnect)liveScheduleReconnect();
+  else if(!liveManualDisconnect)liveStatus('WebSocket terputus. Periksa koneksi Bridge.');
+ };
+}
 $('wsAuditStart').onclick=()=>{
  if(wsAuditSocket&&wsAuditSocket.readyState===WebSocket.OPEN){$('wsAuditStatus').textContent='Tes WSS sudah aktif; cek /health untuk clients: 1.';return;}
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
@@ -598,32 +648,27 @@ function receiveLiveComment(msg){
  if(msg.type==='follow'){addLiveEvent('⭐ '+who+' mulai mengikuti');liveStatus('⭐ Terima kasih sudah follow, '+who);wwHostReact('follow','Makasih sudah follow, '+who+'!',who);return;}
  if(msg.type==='share'){addLiveEvent('🔁 '+who+' membagikan LIVE');liveStatus('🔁 Terima kasih sudah share, '+who);wwHostReact('share','Terima kasih sudah membagikan LIVE, '+who+'!',who);return;}
 }
-$('liveConnect').onclick=async()=>{
+$('liveConnect').onclick=()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,'');
  const token=$('bridgeToken').value.trim(),username=$('tiktokUser').value.trim().replace(/^@/,'');
  if(!base.startsWith('https://')||!token||!username){liveStatus('Isi URL HTTPS, token, dan username TikTok.');return;}
  localStorage.setItem('wwBridgeUrl',base);localStorage.setItem('wwTikTokUser',username);sessionStorage.setItem('wwBridgeToken',token);
- try{
-  if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}
-  if(liveSocket){const previous=liveSocket;liveSocket=null;previous.close();}
-  const socket=new WebSocket(base.replace(/^https:/,'wss:')+'/game?token='+encodeURIComponent(token));
-  liveSocket=socket;
-  socket.onmessage=e=>{if(liveSocket!==socket)return;try{receiveLiveComment(JSON.parse(e.data));}catch{}};
-  socket.onopen=async()=>{
-   if(liveSocket!==socket)return;
-   liveHeartbeat=setInterval(()=>{if(liveSocket===socket&&socket.readyState===WebSocket.OPEN)socket.send('ping');},20000);
-   try{const r=await fetch(base+'/connect',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({username})});const d=await r.json();if(!r.ok)throw Error(d.error||'Gagal menghubungkan');if(liveSocket===socket)liveStatus('Permintaan koneksi LIVE dikirim.');}
-   catch(err){if(liveSocket===socket){liveStatus('Gagal: '+err.message);socket.close();}}
-  };
-  socket.onerror=()=>{if(liveSocket===socket)liveStatus('Koneksi gagal. Periksa URL, token, dan hosting.');};
-  socket.onclose=()=>{if(liveSocket!==socket)return;if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}liveSocket=null;liveStatus('WebSocket terputus. Tekan HUBUNGKAN untuk mencoba lagi.');};
-  liveStatus('Membuka koneksi bridge…');
- }catch(err){liveStatus('Gagal: '+err.message);}
+ liveManualDisconnect=false;liveBridgeConnected=false;liveReconnectAttempts=0;
+ if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null;}
+ liveClearHeartbeat();
+ if(liveSocket){const previous=liveSocket;liveSocket=null;previous.close();}
+ liveConnectionContext={base,token,username};
+ liveStatus('Membuka koneksi bridge…');
+ liveOpenSocket(true);
 };
 $('liveDisconnect').onclick=async()=>{
  const base=$('bridgeUrl').value.trim().replace(/\/+$/,''),token=$('bridgeToken').value.trim()||sessionStorage.getItem('wwBridgeToken')||'';
+ liveManualDisconnect=true;liveBridgeConnected=false;liveConnectionContext=null;liveReconnectAttempts=0;
+ if(liveReconnectTimer){clearTimeout(liveReconnectTimer);liveReconnectTimer=null;}
+ liveClearHeartbeat();
+ if(liveSocket){const socket=liveSocket;liveSocket=null;socket.close();}
  try{if(base&&token)await fetch(base+'/disconnect',{method:'POST',headers:{'Authorization':'Bearer '+token}});}catch{}
- if(liveHeartbeat){clearInterval(liveHeartbeat);liveHeartbeat=null;}if(liveSocket)liveSocket.close();liveSocket=null;liveStatus('Koneksi LIVE diputuskan.');
+ liveStatus('Koneksi LIVE diputuskan.');
 };
 
 
