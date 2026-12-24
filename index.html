@@ -316,14 +316,15 @@ function scheduleAutoNext(){
 $('next').onclick=advanceLevel;
 $('resetLevelBtn').onclick=async()=>{
  const button=$('resetLevelBtn');
- if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres ini akan berlaku di Samsung dan Redmi.'))return;
+ if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres cloud Samsung dan Redmi akan diatur ulang jika layanan tersedia.'))return;
  wwLevelTouched=true;button.disabled=true;button.textContent='MENYIMPAN RESET…';
+ try{localStorage.setItem(WW_LEVEL_LOCAL_KEY,'0');}catch(error){}
+ clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
  try{
   await wwSaveSharedLevel(0);
-  clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
-  $('status').textContent='Berhasil! Posisi level bersama sekarang Level 1 di semua perangkat.';
+  $('status').textContent='Berhasil! Posisi level di perangkat ini dan cloud sudah direset ke Level 1.';
  }catch(error){
-  $('status').textContent='Reset gagal tersimpan ke cloud. Coba lagi saat internet stabil.';
+  $('status').textContent='Level 1 tersimpan di perangkat ini. Reset cloud belum berhasil; perangkat lain mungkin masih memakai posisi sebelumnya.';
  }finally{button.disabled=false;button.textContent='↺ RESET KE LEVEL 1';}
 };
 
