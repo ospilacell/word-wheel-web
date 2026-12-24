@@ -285,8 +285,11 @@ app.post("/connect", async (req,res) => {
     });
     conn.on("error", err => {
       if (!isCurrent()) return;
-      lastError = String(err?.message || err).slice(0,180);
+      lastError = String(err?.exception?.message || err?.message || err).slice(0,180);
       broadcast({type:"status",status:"error",username:liveHandle,error:lastError});
+      // A connector error during an unestablished connection has no guaranteed
+      // DISCONNECTED event. Retry only while the client reports it is not connected.
+      if (!conn.isConnected && !liveStreamEnded) scheduleLiveReconnect(conn, generation);
     });
     conn.on("streamEnd", () => {
       if (!isCurrent()) return;
@@ -313,10 +316,12 @@ app.post("/connect", async (req,res) => {
     res.json({ok:true,status:liveStatus,username:liveHandle});
   } catch (e) {
     const message = String(e.message || e).slice(0,180);
-    if (generation === liveGeneration) {
-      liveStatus = "error";
+    if (generation === liveGeneration && live === conn && !liveStreamEnded) {
       lastError = message;
+      liveStatus = "error";
       broadcast({type:"status",status:liveStatus,username:liveHandle,error:message});
+      // connect() may reject before the connector emits DISCONNECTED.
+      scheduleLiveReconnect(conn, generation);
     }
     res.status(502).json({error:message});
   }
