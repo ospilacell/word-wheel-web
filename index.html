@@ -70,26 +70,57 @@ let levelIndex=0,found=new Set(),selected=[],pointerDown=false,coins=200,xp=0,bo
 let autoNextEnabled=localStorage.getItem('wwAutoNext')!=='false',autoNextTimer=null,autoNextCountdown=null;
 const $=id=>document.getElementById(id),current=()=>levels[levelIndex];
 const WW_LEVEL_SYNC_ENDPOINT='https://word-wheel-level-sync.ospilacell.workers.dev/level';
+const WW_LEVEL_LOCAL_KEY='wwLevelIndex';
 let wwLevelSaveChain=Promise.resolve(),wwLevelTouched=false;
+function wwReadLocalLevel(){
+ try{
+  const raw=localStorage.getItem(WW_LEVEL_LOCAL_KEY);
+  if(!raw)return null;
+  try{
+   const record=JSON.parse(raw);
+   if(Number.isInteger(record?.levelIndex)&&record.levelIndex>=0&&record.levelIndex<levels.length)
+    return {levelIndex:record.levelIndex,updatedAt:Number(record.updatedAt)||0};
+  }catch(error){}
+  const legacy=Number(raw);
+  return Number.isInteger(legacy)&&legacy>=0&&legacy<levels.length?{levelIndex:legacy,updatedAt:0}:null;
+ }catch(error){return null;}
+}
 function wwSaveSharedLevel(value=levelIndex){
- const snapshot=value;
+ const record={levelIndex:value,updatedAt:Date.now()};
+ try{localStorage.setItem(WW_LEVEL_LOCAL_KEY,JSON.stringify(record));}catch(error){}
  wwLevelSaveChain=wwLevelSaveChain.catch(()=>{}).then(async()=>{
-  const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({levelIndex:snapshot}),keepalive:true});
+  const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({levelIndex:record.levelIndex}),keepalive:true});
   if(!response.ok)throw new Error('HTTP '+response.status);
  });
  return wwLevelSaveChain;
 }
 async function wwLoadSharedLevel(){
+ const local=wwReadLocalLevel();
  try{
   const response=await fetch(WW_LEVEL_SYNC_ENDPOINT,{cache:'no-store'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const saved=await response.json();
-  if(!wwLevelTouched&&Number.isInteger(saved.levelIndex)&&saved.levelIndex>=0&&saved.levelIndex<levels.length){
-   levelIndex=saved.levelIndex;render();
+  if(wwLevelTouched)return;
+  const cloudTime=Date.parse(saved.updatedAt||'')||0;
+  if(local&&local.updatedAt>cloudTime){
+   levelIndex=local.levelIndex;render();
+   $('status').textContent='Progres lokal yang lebih baru dipulihkan; sinkronisasi cloud dilanjutkan.';
+   wwSaveSharedLevel(local.levelIndex).catch(()=>{$('status').textContent='Progres lokal aman. Sinkronisasi cloud masih tertunda.';});
+   return;
+  }
+  if(Number.isInteger(saved.levelIndex)&&saved.levelIndex>=0&&saved.levelIndex<levels.length){
+   levelIndex=saved.levelIndex;
+   try{localStorage.setItem(WW_LEVEL_LOCAL_KEY,JSON.stringify({levelIndex,updatedAt:cloudTime||Date.now()}));}catch(error){}
+   render();
    $('status').textContent='Progres level bersama berhasil dipulihkan dari cloud.';
   }
  }catch(error){
-  $('status').textContent='Sinkronisasi level cloud belum tersedia. Periksa koneksi internet.';
+  if(!wwLevelTouched&&local){
+   levelIndex=local.levelIndex;render();
+   $('status').textContent='Progres level dipulihkan dari penyimpanan perangkat. Sinkronisasi cloud belum tersedia.';
+   return;
+  }
+  $('status').textContent='Sinkronisasi level belum tersedia. Progres lokal tetap dapat digunakan.';
  }
 }
 
@@ -304,14 +335,15 @@ function scheduleAutoNext(){
 $('next').onclick=advanceLevel;
 $('resetLevelBtn').onclick=async()=>{
  const button=$('resetLevelBtn');
- if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres ini akan berlaku di Samsung dan Redmi.'))return;
+ if(!confirm('Yakin reset posisi level bersama ke Level 1? Progres cloud Samsung dan Redmi akan diatur ulang jika layanan tersedia.'))return;
  wwLevelTouched=true;button.disabled=true;button.textContent='MENYIMPAN RESET…';
+ try{localStorage.setItem(WW_LEVEL_LOCAL_KEY,'0');}catch(error){}
+ clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
  try{
   await wwSaveSharedLevel(0);
-  clearAutoNext();$('overlay').style.display='none';levelIndex=0;render();
-  $('status').textContent='Berhasil! Posisi level bersama sekarang Level 1 di semua perangkat.';
+  $('status').textContent='Berhasil! Posisi level di perangkat ini dan cloud sudah direset ke Level 1.';
  }catch(error){
-  $('status').textContent='Reset gagal tersimpan ke cloud. Coba lagi saat internet stabil.';
+  $('status').textContent='Level 1 tersimpan di perangkat ini. Reset cloud belum berhasil; perangkat lain mungkin masih memakai posisi sebelumnya.';
  }finally{button.disabled=false;button.textContent='↺ RESET KE LEVEL 1';}
 };
 

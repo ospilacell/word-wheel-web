@@ -24,6 +24,8 @@ jobs:
         run: node --input-type=module --check < workers/level-sync.js
       - name: Validate audio assets and local-first HOST queue
         run: node scripts/validate-audio.cjs
+      - name: Test shared level progress local backup
+        run: node scripts/test-level-progress-local-backup.cjs
       - name: Test fast comment answer matching
         run: node scripts/test-comment-answer-matching.cjs
       - name: Test lightweight Groq Worker rate limit
