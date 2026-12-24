@@ -20,6 +20,11 @@ let live = null;
 let liveGeneration = 0;
 let liveStatus = "disconnected";
 let liveHandle = "";
+let liveReconnectTimer = null;
+let liveReconnectAttempt = 0;
+let liveReconnectInFlight = false;
+let liveStreamEnded = false;
+const LIVE_RECONNECT_DELAYS_MS = [5000, 10000, 20000, 30000, 45000];
 let chatCount = 0;
 let lastChatAt = null;
 let lastError = "";
@@ -63,6 +68,51 @@ function broadcast(payload) {
     : payload;
   const data = JSON.stringify(outgoing);
   for (const ws of clients) if (ws.readyState === WebSocket.OPEN) ws.send(data);
+}
+
+function clearLiveReconnect() {
+  if (liveReconnectTimer) clearTimeout(liveReconnectTimer);
+  liveReconnectTimer = null;
+  liveReconnectAttempt = 0;
+  liveReconnectInFlight = false;
+}
+function scheduleLiveReconnect(conn, generation) {
+  if (liveReconnectTimer || liveReconnectInFlight || liveStreamEnded ||
+      live !== conn || generation !== liveGeneration) return;
+  if (liveReconnectAttempt >= LIVE_RECONNECT_DELAYS_MS.length) {
+    liveStatus = "disconnected";
+    lastError = lastError || "reconnect_limit_reached";
+    broadcast({type:"status",status:liveStatus,username:liveHandle,error:lastError});
+    return;
+  }
+  const delay = LIVE_RECONNECT_DELAYS_MS[liveReconnectAttempt++];
+  liveStatus = "reconnecting";
+  broadcast({type:"status",status:liveStatus,username:liveHandle,retryInMs:delay,attempt:liveReconnectAttempt});
+  liveReconnectTimer = setTimeout(async () => {
+    liveReconnectTimer = null;
+    if (liveStreamEnded || live !== conn || generation !== liveGeneration) return;
+    liveReconnectInFlight = true;
+    try {
+      const result = await conn.connect();
+      if (live !== conn || generation !== liveGeneration || liveStreamEnded) {
+        try { await conn.disconnect(); } catch {}
+        return;
+      }
+      liveReconnectAttempt = 0;
+      liveStatus = "connected";
+      lastError = "";
+      broadcast({type:"status",status:liveStatus,username:liveHandle,roomId:result?.roomId,reconnected:true});
+    } catch (error) {
+      if (live === conn && generation === liveGeneration && !liveStreamEnded) {
+        lastError = String(error?.message || error).slice(0,180);
+      }
+    } finally {
+      liveReconnectInFlight = false;
+      if (live === conn && generation === liveGeneration && !liveStreamEnded && liveStatus !== "connected") {
+        scheduleLiveReconnect(conn, generation);
+      }
+    }
+  }, delay);
 }
 app.get("/", (_req,res) => res.json({
   ok:true,
@@ -155,6 +205,8 @@ app.post("/connect", async (req,res) => {
   const uniqueId = String(req.body?.username || "").replace(/^@/,"").trim();
   if (!/^[A-Za-z0-9._]{2,30}$/.test(uniqueId)) return res.status(400).json({error:"username TikTok tidak valid"});
   const generation = ++liveGeneration;
+  clearLiveReconnect();
+  liveStreamEnded = false;
   const previous = live;
   live = null;
   try {
@@ -236,10 +288,20 @@ app.post("/connect", async (req,res) => {
       lastError = String(err?.message || err).slice(0,180);
       broadcast({type:"status",status:"error",username:liveHandle,error:lastError});
     });
+    conn.on("streamEnd", () => {
+      if (!isCurrent()) return;
+      liveStreamEnded = true;
+      if (liveReconnectTimer) clearTimeout(liveReconnectTimer);
+      liveReconnectTimer = null;
+      liveStatus = "disconnected";
+      lastError = "stream_ended";
+      broadcast({type:"status",status:liveStatus,username:liveHandle,error:lastError});
+    });
     conn.on(WebcastEvent.DISCONNECTED, () => {
       if (!isCurrent()) return;
       liveStatus = "disconnected";
       broadcast({type:"status",status:liveStatus,username:liveHandle});
+      scheduleLiveReconnect(conn, generation);
     });
     const result = await conn.connect();
     if (!isCurrent()) {
@@ -262,6 +324,8 @@ app.post("/connect", async (req,res) => {
 app.post("/disconnect", async (req,res) => {
   if (!authorized(req)) return res.status(401).json({error:"unauthorized"});
   const generation = ++liveGeneration;
+  clearLiveReconnect();
+  liveStreamEnded = true;
   const previous = live;
   live = null;
   try { if (previous) await previous.disconnect(); } catch {}
