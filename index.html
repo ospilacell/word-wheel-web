@@ -231,8 +231,7 @@ function wwHostEmote(emoji){
 function wwPlayNextSpeech(){
  if(wwSpeechBusy||wwSfxBusy)return;
  if(!wwSpeechQueue.length||!('speechSynthesis' in window)){wwPlayNextSfx();return;}
- // Keep the highest-priority HOST job in place while its Groq reply is pending.
- if(wwSpeechQueue[0].awaitingAI)return;
+ // Local HOST fallback plays as soon as it reaches the shared queue head; Groq may refine it only while it is still queued.
  const job=wwSpeechQueue.shift();wwSpeechBusy=true;wwSpeechCurrentProfile=job.profile||'game';
  try{
   const utter=new SpeechSynthesisUtterance(job.text);utter.lang='id-ID';
@@ -493,7 +492,7 @@ function updateLiveStats(){
 
 
 const WW_HOST_AI_ENDPOINT='https://word-wheel-dudi-groq-host.ospilacell.workers.dev/host-response';
-async function wwHostAIRequest(kind,viewer,comment=''){
+async function wwHostAIRequest(kind,viewer,comment='',strategy=null){
  const controller=new AbortController();
  // Give the free Groq endpoint enough time to return a real HOST line before local fallback.
  const timeout=setTimeout(()=>controller.abort(),10000);
@@ -501,7 +500,7 @@ async function wwHostAIRequest(kind,viewer,comment=''){
   const response=await fetch(WW_HOST_AI_ENDPOINT,{
    method:'POST',
    headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?String(comment||'').slice(0,500):''}),
+   body:JSON.stringify({event:kind==='intro'?'join':kind==='like'?'share':kind,viewer:String(viewer||'teman').slice(0,40),comment:kind==='comment'?String(comment||'').slice(0,500):'',strategy}),
    signal:controller.signal
   });
   if(!response.ok)return '';
@@ -517,6 +516,7 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    // Smart Host Brain memilih kelayakan dan bobot event per jenis, bukan satu cooldown global.
    const brain=window.WWSmartHostBrain;
    const decision=brain?brain.decide(kind,now):{speak:now-wwHostSpeechLast>=4500};
+   const strategy=brain?brain.plan(kind,{viewer:name,comment,returning}):null;
    if(!decision.speak)return false;
    const guest=String(name||'').replace(/^@/,'').trim().slice(0,24),who=guest||'teman';
    const lines={
@@ -531,17 +531,16 @@ function wwHostSpeak(kind,name='',returning=false,comment=''){
    };
    const list=kind==='join'&&returning?lines.returningJoin:(lines[kind]||lines.intro);
    const choices=kind==='like'?list.filter(line=>line!==wwLikeLastPhrase):list;
-   const phrase=choices[Math.floor(Math.random()*choices.length)]||list[0];
+   const phrase=brain?brain.compose(kind,{viewer:who,comment,returning}):(choices[Math.floor(Math.random()*choices.length)]||list[0]);
    // AI HOST hanya menyusun kalimat; jika endpoint lambat/gagal, frasa lokal tetap dipakai.
    wwHostSpeechLast=now;
    if(brain)brain.commit(kind,now);
    if(kind==='like'){wwLikeSpeechLast=now;wwLikeLastPhrase=phrase;}
-   // Reserve the HOST priority slot first, but wait briefly for Qwen before speaking.
-   // This makes Groq's reply audible instead of racing an already-started local utterance.
+   // Local-first: enqueue a playable mission-aligned line immediately. Qwen can refine it only if another queued audio item delays playback.
    const hostJobId='host-'+(++wwHostSpeechJobSequence);
-   const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,true);
-   if(queued&&wwSpeechQueue.some(job=>job.jobId===hostJobId)){
-    wwHostAIRequest(kind,who,comment)
+   const queued=wwQueueSpeech(phrase,'host',kind,hostJobId,false);
+   if(queued){
+    wwHostAIRequest(kind,who,comment,strategy)
      .then(aiText=>wwApplyHostAIReply(hostJobId,aiText))
      .catch(()=>wwApplyHostAIReply(hostJobId,''));
    }
