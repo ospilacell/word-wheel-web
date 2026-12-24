@@ -6,7 +6,7 @@ const html = fs.readFileSync('index.html', 'utf8');
 const start = html.indexOf("const WW_LEVEL_SYNC_ENDPOINT=");
 const end = html.indexOf("\n\nlet wwAudio=", start);
 assert.ok(start >= 0 && end > start, 'shared level sync helpers must exist');
-const source = html.slice(start, end) + '\nthis.levelApi={wwReadLocalLevel,wwSaveSharedLevel,wwLoadSharedLevel};';
+const source = html.slice(start, end) + '\nthis.levelApi={wwReadLocalLevel,wwSaveSharedLevel,wwLoadSharedLevel};\nthis.setLevelTouched=value=>{wwLevelTouched=value;};';
 
 function harness({local = null, fetchImpl = async () => ({ok:true,json:async()=>({levelIndex:0,updatedAt:null})})} = {}) {
   const values = new Map();
@@ -61,7 +61,7 @@ function harness({local = null, fetchImpl = async () => ({ok:true,json:async()=>
     local:JSON.stringify({levelIndex:33,updatedAt:Date.now()+60000}),
     fetchImpl:async()=>({ok:true,json:async()=>({levelIndex:7,updatedAt:new Date().toISOString()})})
   });
-  untouched.context.wwLevelTouched=true;
+  untouched.context.setLevelTouched(true);
   await untouched.api.wwLoadSharedLevel();
   assert.equal(untouched.context.levelIndex,0,'late cloud response must not overwrite a user-touched level');
 
